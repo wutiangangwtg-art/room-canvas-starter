@@ -2,6 +2,7 @@
 *
 !/.gitignore
 !/README.md
+!/CHANGELOG.md
 !/AGENTS.md
 !/package.json
 !/package-lock.json
@@ -19,6 +20,14 @@
 !/textures/*.jpg
 !/docs/
 !/docs/*.md
+!/docs/cover-v1.1.0.jpg
+!/docs/guide-v1.1.0.jpg
+!/scripts/studio.mjs
+!/studio/
+!/studio/*.py
+!/docs/kitchen-v1.1.0.jpg
+!/docs/vanity-v1.1.0.jpg
+!/docs/lounge-v1.1.0.jpg
 !/example/
 !/example/project.json
 

@@ -62,8 +62,46 @@
     </footer>
   </main>
   <dialog id="picture" aria-label="取景预览">
-    <img alt="当前三维视角">
-    <div><button id="cancel">返回</button><a id="save" download="room-view.png">保存 PNG</a></div>
+    <div class="picture-head">
+      <h2>取景</h2>
+      <div class="tabs" role="group" aria-label="取景方式">
+        <button data-picture="quick" aria-pressed="true">当前机位</button>
+        <button data-picture="studio" aria-pressed="false">精细样板</button>
+      </div>
+      <button id="cancel">返回</button>
+    </div>
+    <div class="picture-grid">
+      <figure>
+        <div class="picture-image">
+          <img alt="当前三维视角">
+          <p id="picture-fallback" hidden>图片暂时无法显示</p>
+        </div>
+        <figcaption>
+          <span id="picture-caption" aria-live="polite"></span>
+          <a id="save" download="room-view.png">保存 PNG</a>
+        </figcaption>
+      </figure>
+      <section id="studio" aria-label="精细样板" hidden>
+        <div class="tabs" role="group" aria-label="样板场景">
+          <button data-study="kitchen">厨房</button>
+          <button data-study="vanity">盥洗台</button>
+          <button data-study="lounge">客厅</button>
+        </div>
+        <p>固定构图，仅参考墙面、木饰面和地面三种颜色，不还原原户型、机位或贴图。</p>
+        <p id="studio-info"></p>
+        <section id="studio-config" hidden>
+          <label>配色来源<select id="studio-room"></select></label>
+          <div class="studio-options">
+            <label>材质方案<select id="studio-scheme"><option value="A">方案 A</option><option value="B">方案 B</option></select></label>
+            <label>光照<select id="studio-light"><option value="day">白天</option><option value="night">夜晚</option></select></label>
+          </div>
+          <div id="studio-palette"></div>
+          <button class="primary" id="studio-render">用此配色渲染</button>
+          <button id="studio-compare" hidden>查看内置样片</button>
+        </section>
+        <p id="studio-status" role="status"></p>
+      </section>
+    </div>
   </dialog>
   <noscript>需要在浏览器中启用 JavaScript。</noscript>
 </body>

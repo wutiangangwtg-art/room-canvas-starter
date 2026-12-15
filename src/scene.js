@@ -1,3 +1,5 @@
+import { interior } from './interior.js'
+import { roomLighting, contactPass } from './lighting.js'
 import * as THREE from 'three'
 import { furnish } from './furnish.js'
 import { createSurfaces } from './surfaces.js'
@@ -8,10 +10,11 @@ const axes = ['floor', 'wall', 'wood']
 const up = new THREE.Vector3(0, 1, 0)
 const plain = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.87 })
 
-function buildRoom(data, surfaces, palette) {
+function buildRoom(data, surfaces, palette, contact) {
   const { width: w, depth: d, height: h } = data
   const root = new THREE.Group()
   root.position.set(data.x, 0, data.z)
+  const trim = plain(0xf7f3eb)
   const materials = Object.fromEntries(axes.map(key => [key, surfaces.create(key)]))
 
   function place(parent, geometry, material, x, y, z) {
@@ -24,7 +27,7 @@ function buildRoom(data, surfaces, palette) {
     return place(parent, new THREE.BoxGeometry(width, height, depth), mat, x, y, z)
   }
 
-  box(root, palette.edge, w / 2, -0.07, d / 2, w, 0.13, d)
+  box(root, plain(0xc0bcb6), w / 2, -0.07, d / 2, w, 0.13, d)
   const floor = place(root, new THREE.PlaneGeometry(w, d), materials.floor, w / 2, 0, d / 2)
   floor.rotation.x = -Math.PI / 2
   // Ground UVs stay on a common metre grid across room boundaries.
@@ -33,7 +36,7 @@ function buildRoom(data, surfaces, palette) {
     uv.setXY(i, (data.x + uv.getX(i) * w) / 2, (data.z + (1 - uv.getY(i)) * d) / 2)
   }
 
-  const ceiling = place(root, new THREE.PlaneGeometry(w, d), palette.trim, w / 2, h, d / 2)
+  const ceiling = place(root, new THREE.PlaneGeometry(w, d), trim, w / 2, h, d / 2)
   ceiling.rotation.x = Math.PI / 2
   ceiling.visible = false
   const walls = new THREE.Group()
@@ -46,16 +49,20 @@ function buildRoom(data, surfaces, palette) {
     const side = sign > 0 ? front : walls
     box(walls, materials.wall, x, 0.5, d / 2, t, 1, d)
     box(side, materials.wall, w / 2, 0.5, z, w - t * 2, 1, t)
-    box(root, palette.trim, x - sign * t * 0.6, 0.038, d / 2, 0.012, 0.076, d - t * 2)
-    box(root, palette.trim, w / 2, 0.038, z - sign * t * 0.6, w - t * 2, 0.076, 0.012)
+    box(root, trim, x - sign * t * 0.6, 0.038, d / 2, 0.012, 0.076, d - t * 2)
+    box(root, trim, w / 2, 0.038, z - sign * t * 0.6, w - t * 2, 0.076, 0.012)
   }
   const furniture = new THREE.Group()
   root.add(furniture)
-  furnish(furniture, data, materials.wood)
+  const setup = furnish(furniture, data, materials.wood)
+  const fittings = interior(data, t, materials.wood)
+  root.add(fittings.group)
+  const adjust = roomLighting(data, root, setup?.scale ?? 0, contact)
   const meshes = []
   root.traverse(obj => {
     if (!obj.isMesh) return
-    obj.castShadow = obj !== ceiling && obj !== floor
+    obj.castShadow = !obj.userData.noCast && obj !== ceiling && obj !== floor &&
+      obj.material !== materials.wall && obj.material !== trim
     obj.receiveShadow = true
     meshes.push([obj, obj.material])
   })
@@ -67,7 +74,11 @@ function buildRoom(data, surfaces, palette) {
   Object.assign(marker.style, { position: 'absolute', transform: 'translate(-50%, -50%)' })
   const center = new THREE.Vector3(data.x + w / 2, 0.5, data.z + d / 2)
 
-  function section(progress) {
+  function section(progress, day, real) {
+    adjust(day, smoothstep(progress, 0.6, 1))
+    setup?.light(day)
+    fittings.group.visible = real && progress > 0.94
+    if (fittings.group.visible) fittings.update(day)
     const sill = Math.min(0.68, h * 0.38)
     walls.scale.y = lerp(sill, h, smoothstep(progress, 0.6, 0.94))
     front.scale.y = lerp(sill, h, smoothstep(progress, 0.94, 1))
@@ -78,7 +89,7 @@ function buildRoom(data, surfaces, palette) {
       mesh.material = grey ? (mesh === floor ? palette.slab : palette.clay) : material
     }
   }
-  return { data, root, materials, meshes, marker, center, section, shade }
+  return { data, root, materials, meshes, marker, center, section, shade, scale: setup?.scale }
 }
 
 function makeRoute(route, radius) {
@@ -132,6 +143,8 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.05
   const canvas = renderer.domElement
   Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%', touchAction: 'none', cursor: 'grab' })
   canvas.tabIndex = 0
@@ -146,9 +159,10 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
     if (!disposed && !frame) frame = requestAnimationFrame(tick)
   }
   const surfaces = createSurfaces(project.materials, redraw, onError)
-  const palette = { trim: plain(0xf4f1ea), edge: plain(0xb9b8b5), slab: plain(0xd0d5da), clay: plain(0xe4e7e8) }
+  const palette = { slab: plain(0xd0d5da), clay: plain(0xe4e7e8) }
   const { center, size, extent } = fit(project.rooms)
-  const rooms = project.rooms.map(room => buildRoom(room, surfaces, palette))
+  const contact = contactPass(renderer)
+  const rooms = project.rooms.map(room => buildRoom(room, surfaces, palette, contact.uniforms))
   const lookup = new Map(rooms.map(room => [room.data.id, room]))
   const hits = new Map()
   for (const room of rooms) {
@@ -164,20 +178,22 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
   receiver.receiveShadow = true
   scene.add(receiver)
 
-  const sky = new THREE.HemisphereLight(0xfffcf8, 0xc7d2e1)
+  const sky = new THREE.HemisphereLight(0xfffdfb, 0xe9ddd0)
   const sun = new THREE.DirectionalLight()
   sun.target.position.copy(center)
-  sun.position.copy(center).addScaledVector(new THREE.Vector3(-0.56, 1, 0.42), extent)
+  sun.position.copy(center).addScaledVector(new THREE.Vector3(-1, .60, .61), extent)
   sun.castShadow = true
   const s = extent * 0.63
   Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 0.1, far: extent * 3 })
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(1536, 1536)
   sun.shadow.bias = -0.00018
-  sun.shadow.normalBias = 0.012
+  sun.shadow.normalBias = 0.009
+  sun.shadow.radius = 5
   const lamp = new THREE.PointLight(0xffdfb8, 0)
-  scene.add(sky, sun, sun.target, lamp)
-  const day = new THREE.Color(0xeff1f3)
+  const reading = new THREE.PointLight(0xffc48a, 0, 3.8, 1.6)
+  scene.add(sky, sun, sun.target, lamp, reading)
+  const day = new THREE.Color(0xf3f2ef)
   const night = new THREE.Color(0x343b48)
   const warm = new THREE.Color(0xffd5a1)
   const neutral = new THREE.Color(0xfff6e5)
@@ -192,7 +208,7 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
   let movement = null
   let relight = null
   const orbit = { yaw: 0.5, tilt: 0.83, zoom: 1 }
-  const interior = { yaw: 0, tilt: 0.2, zoom: 1 }
+  const interior = { yaw: 0, tilt: 0, zoom: .96 }
   const ortho = new THREE.OrthographicCamera()
   const lens = new THREE.PerspectiveCamera()
   let camera = ortho
@@ -212,7 +228,7 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
         from: travel, to, start: performance.now(), duration: 850 * Math.abs(travel - to)
       }
     }
-    if (active === next && next) Object.assign(interior, { yaw: 0, tilt: 0.2, zoom: 1 })
+    if (active === next && next) Object.assign(interior, { yaw: 0, tilt: 0, zoom: .96 })
   }
 
   function update(patch) {
@@ -266,7 +282,7 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
       const r = active.data
       const look = new THREE.Quaternion().setFromEuler(new THREE.Euler(-interior.tilt, interior.yaw, 0, 'YXZ'))
       const distance = r.depth * 0.59
-      const eye = new THREE.Vector3(active.center.x, Math.min(1.55, r.height * 0.58), r.z + r.depth - Math.min(0.23, r.depth * 0.18))
+      const eye = new THREE.Vector3(active.center.x, Math.min(1.17, r.height * 0.46), r.z + r.depth - Math.min(0.23, r.depth * 0.18))
       const focus = new THREE.Vector3(0, 0, -distance).applyQuaternion(look).add(eye)
       const field = clamp(2 * Math.atan(0.62 * r.width / (aspect * distance)), 1.08, 1.67) / interior.zoom
       const span = half * Math.pow(distance * Math.tan(field / 2) / half, travel)
@@ -282,19 +298,32 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
       camera.far = range + extent * 3
     }
     camera.updateProjectionMatrix()
+    if (camera === lens) {
+      // Keep verticals straight on entry. Shift the lens rather than tipping it.
+      lens.projectionMatrix.elements[9] = -.235 * travel
+      lens.projectionMatrixInverse.copy(lens.projectionMatrix).invert()
+    }
     camera.updateMatrixWorld()
   }
 
   function illuminate() {
     scene.background.copy(night).lerp(day, light)
-    sky.intensity = lerp(1.05, 2.15, light)
+    const blend = smoothstep(travel, 0.55, 1)
+    sky.intensity = lerp(lerp(.60, 1.44, light), lerp(.48, 1.28, light), blend)
     sun.color.copy(warm).lerp(neutral, light)
-    sun.intensity = lerp(1.4, 1.96, light)
+    sun.intensity = lerp(.24, lerp(1.85, 4.65, blend), light)
     lamp.intensity = 0
+    reading.intensity = 0
     if (active) {
+      const room = active.data
       lamp.position.copy(active.center)
-      lamp.position.y = active.data.height - 0.18
-      lamp.intensity = lerp(3.9, 0.65, light) * smoothstep(travel, 0.45, 1)
+      lamp.position.y = room.height - .91
+      lamp.intensity = lerp(1.35, 0.28, light) * blend
+      if (active.scale && state.mode === 'real') {
+        const k = active.scale
+        reading.position.set(room.x + room.width / 2 + 1.58 * k, 1.395 * k, room.z + .12 + .53 * k)
+        reading.intensity = lerp(1.24, .06, light) * blend
+      }
     }
   }
 
@@ -318,7 +347,8 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
     placeCamera()
     illuminate()
     for (const room of rooms) {
-      room.section(room === active ? travel : 0)
+      room.root.visible = room === active || travel < 0.98
+      room.section(room === active ? travel : 0, light, state.mode === 'real')
       let hidden = !!active || routes.has(state.route)
       if (!hidden) {
         const pos = room.center.clone().project(camera)
@@ -329,6 +359,7 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
       room.marker.hidden = hidden
       room.marker.style.display = hidden ? 'none' : ''
     }
+    contact.prepare(scene, camera, camera === lens && travel > .99 && !movement && !pointers.size && state.mode === 'real')
     renderer.render(scene, camera)
     if (blending || movement || relight) redraw()
   }
@@ -358,7 +389,12 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
       2 * (event.clientX - b.left) / b.width - 1,
       1 - 2 * (event.clientY - b.top) / b.height
     ), camera)
-    const hit = ray.intersectObjects(buildings, true).find(({ object }) => object.visible && hits.has(object))
+    // Raycaster ignores parent visibility. A hidden ceiling must not intercept a floor pick.
+    const candidates = []
+    for (const root of buildings) root.traverseVisible(obj => {
+      if (obj.isMesh && hits.has(obj)) candidates.push(obj)
+    })
+    const hit = ray.intersectObjects(candidates, false)[0]
     if (hit) onRoom(hits.get(hit.object))
   }
 
@@ -400,6 +436,7 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
   function release(e) {
     const p = pointers.get(e.pointerId)
     pointers.delete(e.pointerId)
+    if (!pointers.size) redraw()
     if (!pointers.size) canvas.style.cursor = 'grab'
     if (e.type === 'pointerup' && p?.movement <= 4) pick(e)
   }
@@ -459,6 +496,7 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
     }
     for (const texture of textures) texture.dispose()
     surfaces.dispose()
+    contact.dispose()
     sun.shadow.dispose()
     renderer.dispose()
     canvas.remove()

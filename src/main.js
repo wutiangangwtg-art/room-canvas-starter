@@ -1,6 +1,7 @@
 import { buildCatalog, imageUrl, matches } from './catalog.js'
 import { drawPattern } from './pattern.js'
 import { mountGuide } from './start.js'
+import { mountStudio } from './studio.js'
 import { validateProject } from './validate.js'
 import { drawPlan } from './plan.js'
 import { createScene } from './scene.js'
@@ -208,7 +209,11 @@ function start({ project, source }) {
     head.append(target, tabs, tools, summary)
     const actions = el('div', '', 'finish-actions')
     const save = button('导出方案 ' + scheme, () => {
-      try { download(catalog.exportProject(plans[scheme])) }
+      try {
+        const output = catalog.exportProject(plans[scheme])
+        if (source === 'preview') output.title = '单间试配'
+        download(output)
+      }
       catch (error) { notify(error.message) }
     }, 'primary')
     save.title = '导出含尺寸、线路和素材文件名的个人项目，请妥善保管。'
@@ -278,7 +283,6 @@ function start({ project, source }) {
     $('#plan').hidden = !planar
     $('#time').hidden = mode !== 'real'
     $('#schemes').hidden = mode !== 'real'
-    $('#snapshot').disabled = planar
     $('#reduce').disabled = motion.matches
     pressed($('#reduce'), less)
     pressed($('#materials'), tool === 'finish')
@@ -329,17 +333,10 @@ function start({ project, source }) {
   for (const b of all('[data-light]')) b.onclick = () => { lighting = b.dataset.light; render() }
   for (const b of all('[data-scheme]')) b.onclick = () => { scheme = b.dataset.scheme; render() }
   const picture = $('#picture')
-  $('#snapshot').onclick = () => {
-    try {
-      $('#save').href = $('#picture img').src = scene.snapshot()
-      picture.showModal()
-    } catch { notify('暂时无法取景，请等待画面就绪再试。') }
-  }
-  $('#cancel').onclick = () => picture.close()
-  picture.onclose = () => {
-    $('#picture img').removeAttribute('src')
-    $('#save').removeAttribute('href')
-  }
+  mountStudio({
+    rooms, plans, materials: catalog.materials, signal: lifetime.signal,
+    current: () => ({ room: room || scope, scheme, lighting, snapshot: mode === 'plan' ? null : () => scene.snapshot() })
+  })
   window.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || e.defaultPrevented || e.repeat || e.isComposing || picture.open) return
     if (room) home()

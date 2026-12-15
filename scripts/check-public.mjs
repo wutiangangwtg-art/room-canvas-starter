@@ -4,6 +4,12 @@ import { createHash } from 'node:crypto'
 // Read the index, including any files added with git add --force.
 // Pin each reviewed public JPEG. Arbitrary photographs are never publishable.
 const maps = new Map(Object.entries({
+  "docs/cover-v1.1.0.jpg": "09c197cb41184f726655bfb9f4afe89667c06f657b33acf70d5faffaf2cb2312",
+  "docs/guide-v1.1.0.jpg": "fd181f65dab1751415e5bb84c860a14914821a4f67ab5ee89879e7cecfff9ee6",
+
+  "docs/kitchen-v1.1.0.jpg": "a8ea8a667629899b818bcbbf510efe24c50b3a313cb738b506a80ab2d46dc3c5",
+  "docs/lounge-v1.1.0.jpg": "07b01d2a3cdb9837df2fa0018955ec437ddd76a5541c07ef05d29047286e45be",
+  "docs/vanity-v1.1.0.jpg": "172189bdc9f920c58d8f346a30d6da1b44594e212a5e0590be42bb53ff2d9415",
   "textures/wood_floor.jpg": "111011f6955a4c5d78f43187f9ec6c0458c134940f0fbd723e8d9745b9bdb41f",
   "textures/herringbone_parquet.jpg": "1a30e6ece8a83330b7b9f85b6e10844599b387d37bbce8e1130c6b8d53fced7e",
   "textures/interior_tiles.jpg": "f18899813fb73f64c80cc0cdf442dbe5838c2f3b6cf69918db7a03bf6bca1347",
@@ -17,6 +23,21 @@ const maps = new Map(Object.entries({
 }))
 const allowed = new Set([
   ...maps.keys(),
+  'CHANGELOG.md',
+  'docs/STUDIO.md',
+  'src/studio.js',
+  'scripts/studio.mjs',
+  'studio/render.py',
+  'studio/lounge.py',
+  'studio/kitchen.py',
+  'studio/vanity.py',
+  'tests/studio.test.mjs',
+  'src/accents.js',
+  'src/interior.js',
+  'src/lighting.js',
+  'src/lounge.js',
+  'src/window.js',
+  'tests/interior.test.mjs',
   'docs/START.md',
   'docs/MATERIALS.md',
   'scripts/init-room.mjs',
@@ -64,7 +85,7 @@ for (const entry of entries) {
   if (maps.has(name)) {
     if (size > 2 * 1024 * 1024 ||
         createHash('sha256').update(git('cat-file', 'blob', oid)).digest('hex') !== maps.get(name)) {
-      console.error(name, '贴图与通过审核的文件不符')
+      console.error(name, '图片与通过审核的文件不符')
       unsafe++
     }
     continue

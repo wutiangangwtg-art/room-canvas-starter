@@ -1,9 +1,11 @@
+import { furnishLounge } from './lounge.js'
+import { addAccents } from './accents.js'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 // Layout envelopes in metres, measured from the back of each arrangement.
 const envelopes = {
-  lounge: [4.15, 2.64, 1.95],
+  lounge: [4.15, 2.64, 2.12],
   sleep: [3.65, 2.34, 1.62],
   work: [3.65, 2.12, 1.93],
   dining: [3.58, 2.76, 1.92]
@@ -27,6 +29,10 @@ export function furnish(group, room, wood) {
   layout.position.set(room.width / 2, 0, 0.12)
   layout.scale.setScalar(scale)
   group.add(layout)
+  if (room.kind === 'lounge') {
+    furnishLounge(layout, wood)
+    return { scale, light: addAccents(layout) }
+  }
 
   const pi = Math.PI
   const vector = (a) => new THREE.Vector3(...a)
@@ -35,10 +41,10 @@ export function furnish(group, room, wood) {
 
   const sand = finish(0xdac6a9, 0.95)
   const ecru = finish(0xf1eadb, 0.91)
-  const fjord = finish(0x637d8a, 0.93)
+  const fjord = finish(0x908679, 0.93)
   const denim = finish(0x394f5b, 0.87)
-  const clay = finish(0xb4674c, 0.89)
-  const ochre = finish(0xd49d54)
+  const clay = finish(0x93694f, 0.89)
+  const ochre = finish(0xc6b395)
   const iron = finish(0x303739, 0.46, 0.38)
   const brass = finish(0xb49565, 0.35, 0.62)
   const glaze = finish(0xf4eee1, 0.25)
@@ -186,32 +192,6 @@ export function furnish(group, room, wood) {
         }).rotateX(-pi / 2)
       })
       place(wood, back, [0, 0.684, -0.092])
-    })
-  }
-
-  if (room.kind === 'lounge') {
-    legs(0, 0.575, 1.127, 0.353, 0.168, 0.04)
-    box(wood, 0, 0.183, 0.575, 2.52, 0.093, 0.967, 0.022)
-    box(fjord, 0, 0.309, 0.566, 2.53, 0.223, 0.964, 0.065)
-    box(denim, 0, 0.592, 0.191, 2.438, 0.758, 0.219, 0.077, [-0.082])
-    for (const side of [-1, 1]) {
-      box(fjord, side * 1.172, 0.49, 0.618, 0.213, 0.484, 0.921, 0.081)
-      box(fjord, side * 0.529, 0.455, 0.663, 1.046, 0.181, 0.865, 0.078)
-      box(fjord, side * 0.524, 0.745, 0.359, 1.044, 0.593, 0.262, 0.114, [-0.164])
-      box(side < 0 ? clay : ecru, side * 0.839, 0.78, 0.609, 0.451, 0.449, 0.174,
-        0.084, [-0.22, side * 0.19, side * 0.16])
-    }
-    box(sand, -0.33, 0.674, 0.656, 0.635, 0.269, 0.193, 0.093, [-0.18])
-    plant(-1.681, 0, 0.562, 1.214)
-    cabinet(1.663, 0.486, 0.55, 0.545, 0.476, 1)
-    vessel(1.661, 0.545, 0.493, 0.267, ochre)
-    turn(0.018, 1.973, -0.1, () => {
-      for (const s of [-1, 1]) {
-        box(wood, 0.43 * s, 0.18, 0, 0.081, 0.36, 0.467, 0.015, [0, s * 0.14])
-      }
-      round(wood, 0, 0.371, 0, 0.764, 0.747, 0.054, 0.546)
-      books(-0.233, 0.398, 0.013)
-      vessel(0.243, 0.398, -0.035, 0.183)
     })
   }
 

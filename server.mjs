@@ -4,6 +4,7 @@ import { lstat, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validateProject } from './src/validate.js'
+import { createStudio } from './scripts/studio.mjs'
 
 import { scans } from './src/catalog.js'
 import { library } from './src/library.js'
@@ -67,16 +68,20 @@ export async function loadProject({ root = here, example = false } = {}) {
 
 // Serve only these modules and the current manifest's assets. Never expose a directory.
 const modules = new Map([
-  ...['main.js', 'scene.js', 'surfaces.js', 'furnish.js', 'plan.js', 'style.css',
+  ...['main.js', 'studio.js', 'scene.js', 'surfaces.js', 'furnish.js', 'plan.js', 'style.css',
+    'accents.js', 'interior.js', 'lighting.js', 'lounge.js', 'window.js',
     'catalog.js', 'library.js', 'pattern.js', 'start.js', 'start.css', 'validate.js']
     .map(name => ['/src/' + name, 'src/' + name]),
+  ...['kitchen', 'vanity', 'lounge']
+    .map(name => ['/samples/' + name + '.jpg', 'docs/' + name + '-v1.1.0.jpg']),
   ...[...scans.values()].map(url => [url, url.slice(1)]),
   ...['three.module.js', 'three.core.js']
     .map(name => ['/vendor/' + name, 'node_modules/three/build/' + name]),
   ['/vendor/addons/geometries/RoundedBoxGeometry.js', 'node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js']
 ])
 
-export async function createViewer({ root = here, example = false } = {}) {
+export async function createViewer({ root = here, example = false, studio = false, studioOptions } = {}) {
+  const render = studio === true ? await createStudio(studioOptions) : null
   const { project, source, assets } = await loadProject({ root, example })
   const folder = path.join(root, source)
   const html = await readFile(path.join(here, 'index.html'), 'utf8')
@@ -90,7 +95,7 @@ export async function createViewer({ root = here, example = false } = {}) {
     res.setHeader('Referrer-Policy', 'no-referrer')
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
     res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self' 'sha256-" + hash +
-      "'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+      "'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
     const send = (status, data, ext = '') => {
       res.writeHead(status, { 'Content-Type': mime[ext] || 'text/plain; charset=utf-8' })
       res.end(data)
@@ -99,6 +104,15 @@ export async function createViewer({ root = here, example = false } = {}) {
     if (req.headers.host !== local ||
         (req.headers.origin && req.headers.origin !== 'http://' + local) ||
         ['cross-site', 'same-site'].includes(req.headers['sec-fetch-site'])) return send(403, 'Forbidden')
+    if (req.url === '/api/studio') {
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        return send(200, JSON.stringify({ enabled: !!render }), '.json')
+      }
+      if (req.method === 'POST' && studio === true) {
+        if (!render) return send(503, 'Renderer unavailable')
+        return render(req, res, send)
+      }
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'Read only')
     const url = req.url.split('?')[0]
     if (url === '/') return send(200, html, '.html')
@@ -107,8 +121,8 @@ export async function createViewer({ root = here, example = false } = {}) {
       let file
       if (modules.has(url)) {
         file = path.join(here, modules.get(url))
-        if (url.startsWith('/textures/')) {
-          await ordinary(path.join(here, 'textures'), true)
+        if (url.startsWith('/textures/') || url.startsWith('/samples/')) {
+          await ordinary(path.dirname(file), true)
           await ordinary(file, false, 2 * 1024 * 1024)
         }
       }
@@ -131,7 +145,17 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     } else {
       const port = Number(process.env.PORT || 4178)
       if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('端口不合法')
-      const server = await createViewer({ example })
+      const studio = process.argv.includes('--studio')
+      const server = await createViewer({ example, studio })
+      if (studio) {
+        // Closing active responses also stops their renderer and removes its temporary files.
+        const stop = () => {
+          server.close()
+          server.closeAllConnections()
+        }
+        process.once('SIGINT', stop)
+        process.once('SIGTERM', stop)
+      }
       server.on('error', () => {
         console.error('启动失败，请更换未占用的 PORT。')
         process.exitCode = 1
