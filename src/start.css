@@ -1,0 +1,61 @@
+#start-guide {
+  width: 530px;
+  padding: clamp(16px, 4vw, 26px);
+  overscroll-behavior: contain;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+  box-shadow: 0 16px 70px #112c2240;
+}
+#start-guide div { margin: 0; justify-content: start; }
+#start-guide .start-head { justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; }
+#start-guide h2 { font-size: 20px; white-space: normal; }
+#start-guide h3 { margin: 0; font-size: 15px; font-weight: 640; }
+#start-guide .tabs { margin: 14px 0 16px; }
+#start-guide .tabs button { flex: 1; padding-inline: 5px; font-size: 14px; min-height: 36px; white-space: normal; }
+#start-guide .start-ai { background: var(--fill); border-radius: 12px; margin: 12px 0 8px; padding: 10px 15px 14px; }
+#start-guide .start-ai h3 { font-size: 14px; }
+#start-close, #start-copy { color: var(--green); font-weight: 620; }
+#start-close { margin-right: -8px; }
+#start-copy { background: white; border: 1px solid var(--rule); padding: 4px 10px; }
+#start-copy:hover { background: var(--tint); }
+#start-prompt { margin-top: 6px; user-select: all; -webkit-user-select: all; }
+#start-result { color: var(--green); font-size: 13px; font-weight: 560; }
+#start-result:not(:empty) { margin-top: 6px; }
+#start-guide .start-note { color: var(--muted); font-size: 13px; }
+#start-detail dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; margin: 12px 0 16px; }
+#start-detail dt { color: var(--green); font-weight: 610; }
+#start-detail dd { margin: 0; }
+#start-room { border-top: 1px solid var(--rule); margin-top: 18px; padding-top: 16px; }
+#start-room .start-dimensions, #start-room .start-options { display: grid; gap: 10px; margin-block: 12px; }
+#start-room .start-dimensions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#start-room .start-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#start-room label { font-weight: 520; min-width: 0; }
+#start-room input, #start-room select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  margin-top: 4px;
+  padding: 5px 9px;
+  border: 1px solid #939f99;
+  border-radius: 8px;
+  background: white;
+  font: inherit;
+  font-weight: 400;
+  font-size: 16px;
+  color: var(--text);
+}
+#start-room .primary { margin-top: 12px; min-height: 44px; font-size: 15px; }
+#start-room .primary:hover { background: #254a40; }
+@media (max-width: 540px) {
+  #start-guide button, #start-guide .tabs button, #start-room input, #start-room select { min-height: 44px; }
+  #start-guide .start-ai { padding: 12px; }
+  #start-room .start-dimensions { gap: 6px; }
+  #start-room label { font-size: 13px; }
+  #start-room input { padding-inline: 5px; }
+}
+@media (max-width: 365px) {
+  #start-room .start-dimensions { grid-template-columns: 1fr; }
+  #start-room .start-dimensions label { display: grid; align-items: center; grid-template-columns: 6em 1fr; }
+}

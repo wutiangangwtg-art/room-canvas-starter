@@ -5,6 +5,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validateProject } from './src/validate.js'
 
+import { scans } from './src/catalog.js'
+import { library } from './src/library.js'
+
 const here = path.dirname(fileURLToPath(import.meta.url))
 const host = '127.0.0.1'
 const mime = {
@@ -64,8 +67,10 @@ export async function loadProject({ root = here, example = false } = {}) {
 
 // Serve only these modules and the current manifest's assets. Never expose a directory.
 const modules = new Map([
-  ...['main.js', 'scene.js', 'surfaces.js', 'furnish.js', 'plan.js', 'style.css']
+  ...['main.js', 'scene.js', 'surfaces.js', 'furnish.js', 'plan.js', 'style.css',
+    'catalog.js', 'library.js', 'pattern.js', 'start.js', 'start.css', 'validate.js']
     .map(name => ['/src/' + name, 'src/' + name]),
+  ...[...scans.values()].map(url => [url, url.slice(1)]),
   ...['three.module.js', 'three.core.js']
     .map(name => ['/vendor/' + name, 'node_modules/three/build/' + name]),
   ['/vendor/addons/geometries/RoundedBoxGeometry.js', 'node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js']
@@ -100,7 +105,13 @@ export async function createViewer({ root = here, example = false } = {}) {
     if (url === '/api/project') return send(200, payload, '.json')
     try {
       let file
-      if (modules.has(url)) file = path.join(here, modules.get(url))
+      if (modules.has(url)) {
+        file = path.join(here, modules.get(url))
+        if (url.startsWith('/textures/')) {
+          await ordinary(path.join(here, 'textures'), true)
+          await ordinary(file, false, 2 * 1024 * 1024)
+        }
+      }
       else if (url.startsWith('/assets/') && assets.has(url.slice(8))) {
         await ordinary(folder, true)
         file = await checkAsset(folder, url.slice(8))
@@ -116,7 +127,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     if (process.argv.includes('--check')) {
       const { project, source } = await loadProject({ example })
-      console.log(source, '·', project.rooms.length, '个房间 ·', project.materials.length, '种材质 ·', project.routes.length, '条线路')
+      console.log(source, '·', project.rooms.length, '个房间 ·', project.materials.length, '款项目材质 ·', library.length, '款公共材质 ·', project.routes.length, '条线路')
     } else {
       const port = Number(process.env.PORT || 4178)
       if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('端口不合法')

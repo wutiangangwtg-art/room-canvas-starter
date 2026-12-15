@@ -1,3 +1,5 @@
+import { patterns } from './catalog.js'
+
 // 所有坐标均为米。房间从 (x, 0, z) 向坐标正方向延伸，共用边界不算重叠。
 const EPS = 1e-8
 const surfaces = ['floor', 'wall', 'wood']
@@ -98,7 +100,7 @@ export function validateProject(value) {
       if (typeof item.color !== 'string' || !/^#[a-f0-9]{6}$/i.test(item.color)) {
         fail(at + '.color', '应为六位十六进制颜色 #rrggbb')
       }
-      if (Object.hasOwn(item, 'pattern')) choice(item.pattern, at + '.pattern', ['oak', 'stone', 'plain'])
+      if (Object.hasOwn(item, 'pattern')) choice(item.pattern, at + '.pattern', patterns)
       if (Object.hasOwn(item, 'texture')) file(item.texture, at + '.texture', false)
     })
 

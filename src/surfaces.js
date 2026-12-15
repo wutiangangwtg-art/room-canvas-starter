@@ -1,56 +1,14 @@
 import * as THREE from 'three'
 
-const grainSize = 512
+import { imageUrl } from './catalog.js'
+import { drawPattern } from './pattern.js'
+
 const roughness = { floor: 0.62, wood: 0.53, wall: 0.86 }
 
 function paper(size) {
   const tile = document.createElement('canvas')
   tile.width = tile.height = size
   return tile.getContext('2d', { alpha: false })
-}
-
-// Deterministic patterns keep adjacent rooms and exported views consistent.
-function pattern({ color, pattern: kind }) {
-  const size = !kind || kind === 'plain' ? 1 : grainSize
-  const ctx = paper(size)
-  ctx.fillStyle = color
-  ctx.fillRect(0, 0, size, size)
-  if (size === 1) return ctx.canvas
-
-  let seed = 41
-  function random() {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-    return seed / 4294967296
-  }
-  if (kind === 'oak') {
-    for (let plank = 0; plank < 8; plank++) {
-      const x = plank * size / 8
-      ctx.fillStyle = random() < 0.5 ? '#2916040b' : '#fff8dc12'
-      ctx.fillRect(x, 0, size / 8, size)
-      ctx.fillStyle = '#28140433'
-      ctx.fillRect(x, 0, 1, size)
-      const joint = Math.floor(random() * size)
-      ctx.fillRect(x, joint, size / 8, 1)
-      for (let i = 0; i < 80; i++) {
-        const start = x + random() * size / 8
-        const wave = random() * 6
-        ctx.strokeStyle = random() < 0.5 ? '#2812000f' : '#fffce316'
-        ctx.beginPath()
-        ctx.moveTo(start, 0)
-        ctx.bezierCurveTo(start + wave, 165, start - wave, 345, start, size)
-        ctx.stroke()
-      }
-    }
-  } else {
-    for (let i = 0; i < 7000; i++) {
-      ctx.fillStyle = random() < 0.5 ? '#faffff16' : '#312a240e'
-      const radius = 0.5 + random() * 2
-      ctx.fillRect(random() * size, random() * size, radius, radius)
-    }
-    ctx.strokeStyle = '#30292136'
-    ctx.strokeRect(0, 0, size, size)
-  }
-  return ctx.canvas
 }
 
 function tiled(image) {
@@ -103,15 +61,15 @@ export function createSurfaces(materials, redraw, report) {
     if (!item) return
     const token = { id }
     bindings.set(mat, token)
-    if (!cache.has(id)) cache.set(id, tiled(pattern(item)))
+    if (!cache.has(id)) cache.set(id, tiled(drawPattern(item)))
     const fallback = cache.get(id)
-    if (!item.texture || assets.has(id)) {
+    const url = imageUrl(item)
+    if (!url || assets.has(id)) {
       replace(mat, assets.get(id) || fallback, animate)
       return
     }
     if (!mat.map) replace(mat, fallback, false)
     if (!pending.has(id)) {
-      const url = '/assets/' + encodeURIComponent(item.texture)
       const loading = new THREE.ImageLoader().loadAsync(url).then(image => {
         if (disposed) return null
         const map = tiled(image)

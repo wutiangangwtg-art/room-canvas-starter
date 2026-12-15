@@ -19,6 +19,9 @@ flowchart LR
 | `server.mjs` | 选定单一数据源，读取已声明的文件，提供页面、依赖与只读 API |
 | `src/validate.js` | 校验数据结构、尺寸、引用、文件名和路径顶点，拒绝未知字段 |
 | `src/main.js` | 管理视角、房间、工具、昼夜、A/B 方案、键盘与本地下载 |
+| `src/start.js`、`scripts/init-room.mjs` | 浏览器试建与命令行建档，前者只保存在内存中，后者独占创建个人项目 |
+| `src/library.js`、`src/catalog.js` | 独立的通用材质表、适用表面、搜索、项目合并与导出 |
+| `src/pattern.js`、`textures/` | 本机生成的示意纹理与固定清单中的十张公共贴图 |
 | `src/plan.js` | 从房间坐标绘制 SVG、尺寸和可操作的房名 |
 | `src/scene.js` | 构造墙体与地面，驱动投影、相机、照明、线路和快照 |
 | `src/furnish.js` | 根据用途生成可缩放的家具组合，木饰面来自所属房间 |

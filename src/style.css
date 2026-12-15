@@ -98,3 +98,52 @@ dialog div{justify-content:end;margin-top:12px}
 @media(max-width:380px){button svg{display:none}.identity button svg,.side-head svg{display:block}.identity{max-width:39%}.tools button{padding-inline:6px}}
 .reduce *{transition:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Keep the room visible while browsing swatches. */
+#guide { color:var(--green);background:var(--tint);font-weight:620 }
+#guide:hover { background:#d9e8dd }
+.finish-head { position:sticky;top:-4px;z-index:2;background:white;padding-block:4px 10px }
+.finish-head .categories { margin:10px 0 }
+.filter-bar,.swatch-info,.finish-actions { display:flex;align-items:center;gap:8px }
+.filter-bar input { min-width:0;width:100%;border:1px solid #aeb8b2;border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;color:inherit }
+#panel .filter-bar select { width:auto;max-width:45%;font-size:14px;min-height:38px }
+.swatch-info { padding-top:12px;line-height:1.45;font-size:13px }
+.swatch-info div { min-width:0 }
+.swatch-info small { font-size:12px;margin:2px 0 0 }
+.swatch-info strong { display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600 }
+.sample-dot { flex:none;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px #182b2226 }
+.sample-dot.mixed { background:conic-gradient(#ddd0bc 33%,#aa7754 33% 66%,#e0e7e2 66%) }
+.result-count { margin-left:auto;white-space:nowrap;color:var(--muted) }
+.finish-actions { position:sticky;bottom:-18px;z-index:1;background:white;border-top:1px solid var(--rule);padding:10px 0 8px;justify-content:space-between }
+.finish-actions .primary { margin:0;max-width:58% }
+.more-matches:not(:empty) { margin:3px 0 10px }
+.more-matches button { font-size:14px;color:var(--green);background:var(--fill);margin:2px }
+.samples button { min-width:0;line-height:1.45 }
+.samples button i { height:clamp(68px,5.6vw,96px) }
+.samples small { margin-top:1px;line-height:1.4;white-space:normal;overflow-wrap:anywhere }
+body:has(.finishing) .work { --panel:clamp(305px,25vw,376px) }
+@media(min-width:1101px) and (max-width:1270px){body[data-source=example] #hint{display:none}}
+@media(min-width:761px) and (max-width:920px){footer .left,footer .right{gap:4px}footer button{padding-inline:7px}#rooms{max-width:112px}.work.open{column-gap:12px}}
+@media(max-height:630px),(max-width:760px){
+  .finish-head,.finish-actions { position:static }
+  .finish-head { display:grid;grid-template-columns: minmax(0,1fr) minmax(178px,1.4fr);gap:8px;align-items:center }
+  .finish-head .categories { margin:0 }
+  .filter-bar,.swatch-info { grid-column:1/-1 }
+  .swatch-info { padding-top:0 }
+  .swatch-info small { display:none }
+  .sample-dot { width:17px;height:17px }
+  .finish-head .categories button { font-size:13px;padding:0 4px }
+  .filter-bar input { font-size:16px }
+  .samples { row-gap:8px }
+  .samples button i { height:56px }
+}
+@media(max-width:760px){
+  .work.open:has(.finishing){grid-template-rows:minmax(0,1fr) min(51%,350px)}
+  .side-head h2{font-size:16px}
+  footer .left { gap:3px }
+  footer .left button{padding-inline:6px}
+  #rooms{max-width:31vw}
+  #panel.finishing{padding-bottom:6px}
+  .samples{column-gap:4px}
+}
+@media(max-width:370px){.samples{grid-template-columns:repeat(2,minmax(0,1fr))}}

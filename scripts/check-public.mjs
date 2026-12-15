@@ -2,7 +2,32 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 
 // Read the index, including any files added with git add --force.
+// Pin each reviewed public JPEG. Arbitrary photographs are never publishable.
+const maps = new Map(Object.entries({
+  "textures/wood_floor.jpg": "111011f6955a4c5d78f43187f9ec6c0458c134940f0fbd723e8d9745b9bdb41f",
+  "textures/herringbone_parquet.jpg": "1a30e6ece8a83330b7b9f85b6e10844599b387d37bbce8e1130c6b8d53fced7e",
+  "textures/interior_tiles.jpg": "f18899813fb73f64c80cc0cdf442dbe5838c2f3b6cf69918db7a03bf6bca1347",
+  "textures/marble_tiles.jpg": "22b5faeebc5364e0ec9414b89173e2414e0e3eb33ae0bfa454f0251408834f2f",
+  "textures/terrazzo_tiles.jpg": "2481ca37f8fe5d8859baed2ff963863770c5b23b8614f4cc0fd5592bc2fa577f",
+  "textures/long_white_tiles.jpg": "21454824742c402b8fc6ff487474f6d9b08c77f9fbab8c73f3e228037269f188",
+  "textures/oak_veneer_01.jpg": "85bd1ef085381a38a2dffbec09cfd69eac7be494704fd51eba35fc0512e91660",
+  "textures/american_walnut_veneer.jpg": "7c8ca3112c559fc157ac4e7ddce992ed38bb9914dde45436a6d08d9140b2b264",
+  "textures/black_oak_veneer.jpg": "964e85fcce3197ddd774164970a89cde13bf2294fe993adbee2201561745c13b",
+  "textures/grey_oak_veneer_01.jpg": "989aef3bc36740500a766c5a534299b96b97f9e394aa88830605430756e356c5"
+}))
 const allowed = new Set([
+  ...maps.keys(),
+  'docs/START.md',
+  'docs/MATERIALS.md',
+  'scripts/init-room.mjs',
+  'src/catalog.js',
+  'src/library.js',
+  'src/pattern.js',
+  'src/start.css',
+  'src/start.js',
+  'tests/catalog.test.mjs',
+  'tests/init-room.test.mjs',
+
   '.gitignore',
   'AGENTS.md',
   'README.md',
@@ -36,6 +61,14 @@ for (const entry of entries) {
   }
   const [, oid, name] = match
   const size = Number(git('cat-file', '-s', oid))
+  if (maps.has(name)) {
+    if (size > 2 * 1024 * 1024 ||
+        createHash('sha256').update(git('cat-file', 'blob', oid)).digest('hex') !== maps.get(name)) {
+      console.error(name, '贴图与通过审核的文件不符')
+      unsafe++
+    }
+    continue
+  }
   if (size > 192 * 1024) { unsafe++; continue }
   const bytes = git('cat-file', 'blob', oid)
   const text = bytes.toString('utf8')
