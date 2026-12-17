@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="864" height="362" viewBox="0 0 864 362" role="img" aria-labelledby="summary series">
-<title id="summary">每日新增 Star（公开记录），截至 2026-12-17，104 Stars，17 Forks</title>
-<desc id="series">2026-12-14 7，2026-12-15 51，2026-12-16 34，2026-12-17 10</desc>
-<metadata>{"day":"2026-12-17","stars":104,"forks":17,"values":[7,51,34,10],"mode":"events"}</metadata>
+<title id="summary">每日新增 Star，截至 2026-12-17，105 Stars，17 Forks</title>
+<desc id="series">2026-12-14 7，2026-12-15 53，2026-12-16 34，2026-12-17 11</desc>
+<metadata>{"day":"2026-12-17","stars":105,"forks":17,"values":[7,53,34,11],"mode":"stars"}</metadata>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
 .paper{fill:#fcf8f2}.ink{fill:#332720}.muted{fill:#705d50}.rule{stroke:#e0d5c9}
@@ -12,10 +12,10 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC",
 </style>
 <rect class="paper" width="864" height="362" rx="15"/>
 <path class="bar" d="M39 22l5 10 11 1.7-8 7.8 1.9 11-9.9-5.2-9.9 5.2 1.9-11-8-7.8L34 32Z"/>
-<text x="67" y="48" class="ink" text-anchor="start" font-size="29" font-weight="600">104 Stars</text>
+<text x="67" y="48" class="ink" text-anchor="start" font-size="29" font-weight="600">105 Stars</text>
 <text x="836" y="46" class="muted" text-anchor="end" font-size="23" font-weight="600">17 Forks</text>
 <path class="rule" d="M28 70H836"/>
-<text x="28" y="103" class="ink" text-anchor="start" font-size="20" font-weight="600">每日新增 Star（公开记录）</text>
+<text x="28" y="103" class="ink" text-anchor="start" font-size="20" font-weight="600">每日新增 Star</text>
 <text x="836" y="103" class="muted" text-anchor="end" font-size="18" font-weight="400">2026.12.17   ·   UTC+8</text>
 <path class="rule" d="M64 303H836"/>
 <text x="50" y="309" class="muted" text-anchor="end" font-size="16" font-weight="400">0</text>
@@ -28,13 +28,13 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC",
 <path class="bar" d="M115 303V291.5q0 -6 6 -6h80q6 0 6 6V303Z"/>
 <text x="161" y="274.5" class="ink" text-anchor="middle" font-size="20" font-weight="600">7</text>
 <text x="161" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/14</text>
-<path class="bar" d="M308 303V181.5q0 -6 6 -6h80q6 0 6 6V303Z"/>
-<text x="354" y="164.5" class="ink" text-anchor="middle" font-size="20" font-weight="600">51</text>
+<path class="bar" d="M308 303V176.5q0 -6 6 -6h80q6 0 6 6V303Z"/>
+<text x="354" y="159.5" class="ink" text-anchor="middle" font-size="20" font-weight="600">53</text>
 <text x="354" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/15</text>
 <path class="bar" d="M501 303V224q0 -6 6 -6h80q6 0 6 6V303Z"/>
 <text x="547" y="207" class="ink" text-anchor="middle" font-size="20" font-weight="600">34</text>
 <text x="547" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/16</text>
-<path class="accent" d="M694 303V284q0 -6 6 -6h80q6 0 6 6V303Z"/>
-<text x="740" y="267" class="ink" text-anchor="middle" font-size="20" font-weight="600">10</text>
+<path class="accent" d="M694 303V281.5q0 -6 6 -6h80q6 0 6 6V303Z"/>
+<text x="740" y="264.5" class="ink" text-anchor="middle" font-size="20" font-weight="600">11</text>
 <text x="740" y="336" class="accent" text-anchor="middle" font-size="17" font-weight="600">12/17</text>
 </svg>
