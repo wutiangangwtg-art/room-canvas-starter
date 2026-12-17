@@ -22,6 +22,12 @@
 !/docs/*.md
 !/docs/cover-v1.1.0.jpg
 !/docs/guide-v1.1.0.jpg
+!/docs/stars.svg
+!/docs/wechat-tip.png
+!/scripts/stars.mjs
+!/.github/
+!/.github/workflows/
+!/.github/workflows/stars.yml
 !/scripts/studio.mjs
 !/studio/
 !/studio/*.py

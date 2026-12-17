@@ -1,0 +1,38 @@
+name: 更新项目关注度
+on:
+  schedule:
+    - cron: '43 15 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/stars.yml'
+      - 'scripts/stars.mjs'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: readme-star-chart
+  cancel-in-progress: false
+
+jobs:
+  chart:
+    if: github.ref == 'refs/heads/main' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: 生成最近 14 天的统计图
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/stars.mjs
+      - name: 只提交已变化的图表
+        run: |
+          git add -- docs/stars.svg
+          if git diff --cached --quiet -- docs/stars.svg; then exit 0; fi
+          node scripts/check-public.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m '更新项目关注度' -- docs/stars.svg
+          git push origin HEAD:refs/heads/main

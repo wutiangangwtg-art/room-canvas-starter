@@ -1,9 +1,11 @@
+import { validChart } from './stars.mjs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 
 // Read the index, including any files added with git add --force.
-// Pin each reviewed public JPEG. Arbitrary photographs are never publishable.
+// Pin each reviewed static image. Arbitrary photographs are never publishable.
 const maps = new Map(Object.entries({
+  "docs/wechat-tip.png": "1d53f11c634f85b285b6454c579e35f2d1f9bc39465648943bb1645ec0bfc467",
   "docs/cover-v1.1.0.jpg": "09c197cb41184f726655bfb9f4afe89667c06f657b33acf70d5faffaf2cb2312",
   "docs/guide-v1.1.0.jpg": "fd181f65dab1751415e5bb84c860a14914821a4f67ab5ee89879e7cecfff9ee6",
 
@@ -24,6 +26,10 @@ const maps = new Map(Object.entries({
 const allowed = new Set([
   ...maps.keys(),
   'CHANGELOG.md',
+  'docs/stars.svg',
+  'scripts/stars.mjs',
+  'tests/stars.test.mjs',
+  '.github/workflows/stars.yml',
   'docs/STUDIO.md',
   'src/studio.js',
   'scripts/studio.mjs',
@@ -93,6 +99,11 @@ for (const entry of entries) {
   if (size > 192 * 1024) { unsafe++; continue }
   const bytes = git('cat-file', 'blob', oid)
   const text = bytes.toString('utf8')
+  if (name === 'docs/stars.svg' && !validChart(text)) {
+    console.error(name, '图表内容与统计值不符')
+    unsafe++
+    continue
+  }
   const risk = [
     /\x00|\ufffd/,
     /(?:^|\s|["'\x60])(?:\/(?:Users|home)\/|[a-z]:[\\/]|file:\/\/)/im,
