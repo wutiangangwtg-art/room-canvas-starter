@@ -61,7 +61,7 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC",
     label(total(forks) + ' Forks', 836, 46, 23, 'muted', 'end', true),
     '<path class="rule" d="M28 70H836"/>',
     label(title, 28, 103, 20, 'ink', 'start', true),
-    label(day.replaceAll('-', '.') + '   ·   UTC+8', 836, 103, 18, 'muted', 'end')
+    label(day.replaceAll('-', '.'), 836, 103, 18, 'muted', 'end')
   ]
   const marks = top >= 3 && top % 3 === 0 ? 3 : top % 2 === 0 ? 2 : 1
   for (let i = 0; i <= marks; i++) {
