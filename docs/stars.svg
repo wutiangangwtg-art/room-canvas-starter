@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="864" height="362" viewBox="0 0 864 362" role="img" aria-labelledby="summary series">
-<title id="summary">每日新增 Star，截至 2026-12-21，137 Stars，21 Forks</title>
-<desc id="series">2026-12-14 7，2026-12-15 53，2026-12-16 34，2026-12-17 26，2026-12-18 7，2026-12-19 5，2026-12-20 5，2026-12-21 0</desc>
-<metadata>{"day":"2026-12-21","stars":137,"forks":21,"values":[7,53,34,26,7,5,5,0],"mode":"stars"}</metadata>
+<title id="summary">每日新增 Star，截至 2026-12-22，139 Stars，21 Forks</title>
+<desc id="series">2026-12-14 7，2026-12-15 53，2026-12-16 34，2026-12-17 26，2026-12-18 7，2026-12-19 5，2026-12-20 4，2026-12-21 3，2026-12-22 0</desc>
+<metadata>{"day":"2026-12-22","stars":139,"forks":21,"values":[7,53,34,26,7,5,4,3,0],"mode":"stars"}</metadata>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
 .paper{fill:#fcf8f2}.ink{fill:#332720}.muted{fill:#705d50}.rule{stroke:#e0d5c9}
@@ -12,11 +12,11 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC",
 </style>
 <rect class="paper" width="864" height="362" rx="15"/>
 <path class="bar" d="M39 22l5 10 11 1.7-8 7.8 1.9 11-9.9-5.2-9.9 5.2 1.9-11-8-7.8L34 32Z"/>
-<text x="67" y="48" class="ink" text-anchor="start" font-size="29" font-weight="600">137 Stars</text>
+<text x="67" y="48" class="ink" text-anchor="start" font-size="29" font-weight="600">139 Stars</text>
 <text x="836" y="46" class="muted" text-anchor="end" font-size="23" font-weight="600">21 Forks</text>
 <path class="rule" d="M28 70H836"/>
 <text x="28" y="103" class="ink" text-anchor="start" font-size="20" font-weight="600">每日新增 Star</text>
-<text x="836" y="103" class="muted" text-anchor="end" font-size="18" font-weight="400">2026.12.21</text>
+<text x="836" y="103" class="muted" text-anchor="end" font-size="18" font-weight="400">2026.12.22</text>
 <path class="rule" d="M64 303H836"/>
 <text x="50" y="309" class="muted" text-anchor="end" font-size="16" font-weight="400">0</text>
 <path class="rule" d="M64 253H836" stroke-dasharray="4 5"/>
@@ -25,27 +25,30 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC",
 <text x="50" y="209" class="muted" text-anchor="end" font-size="16" font-weight="400">40</text>
 <path class="rule" d="M64 153H836" stroke-dasharray="4 5"/>
 <text x="50" y="159" class="muted" text-anchor="end" font-size="16" font-weight="400">60</text>
-<path class="bar" d="M82.5 303V291.5q0 -6 6 -6h47q6 0 6 6V303Z"/>
-<text x="112" y="274.5" class="ink" text-anchor="middle" font-size="20" font-weight="600">7</text>
-<text x="112" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/14</text>
-<path class="bar" d="M179.5 303V176.5q0 -6 6 -6h47q6 0 6 6V303Z"/>
-<text x="209" y="159.5" class="ink" text-anchor="middle" font-size="20" font-weight="600">53</text>
-<text x="209" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/15</text>
-<path class="bar" d="M275.5 303V224q0 -6 6 -6h47q6 0 6 6V303Z"/>
-<text x="305" y="207" class="ink" text-anchor="middle" font-size="20" font-weight="600">34</text>
-<text x="305" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/16</text>
-<path class="bar" d="M372.5 303V244q0 -6 6 -6h47q6 0 6 6V303Z"/>
-<text x="402" y="227" class="ink" text-anchor="middle" font-size="20" font-weight="600">26</text>
-<text x="402" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/17</text>
-<path class="bar" d="M468.5 303V291.5q0 -6 6 -6h47q6 0 6 6V303Z"/>
-<text x="498" y="274.5" class="ink" text-anchor="middle" font-size="20" font-weight="600">7</text>
-<text x="498" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/18</text>
-<path class="bar" d="M565.5 303V296.5q0 -6 6 -6h47q6 0 6 6V303Z"/>
-<text x="595" y="279.5" class="ink" text-anchor="middle" font-size="20" font-weight="600">5</text>
-<text x="595" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/19</text>
-<path class="bar" d="M661.5 303V296.5q0 -6 6 -6h47q6 0 6 6V303Z"/>
-<text x="691" y="279.5" class="ink" text-anchor="middle" font-size="20" font-weight="600">5</text>
-<text x="691" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/20</text>
-<text x="788" y="292" class="ink" text-anchor="middle" font-size="20" font-weight="600">0</text>
-<text x="788" y="336" class="accent" text-anchor="middle" font-size="17" font-weight="600">12/21</text>
+<path class="bar" d="M80.5 303V291.5q0 -6 6 -6h41q6 0 6 6V303Z"/>
+<text x="107" y="274.5" class="ink" text-anchor="middle" font-size="20" font-weight="600">7</text>
+<text x="107" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/14</text>
+<path class="bar" d="M166.5 303V176.5q0 -6 6 -6h41q6 0 6 6V303Z"/>
+<text x="193" y="159.5" class="ink" text-anchor="middle" font-size="20" font-weight="600">53</text>
+<text x="193" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/15</text>
+<path class="bar" d="M251.5 303V224q0 -6 6 -6h41q6 0 6 6V303Z"/>
+<text x="278" y="207" class="ink" text-anchor="middle" font-size="20" font-weight="600">34</text>
+<text x="278" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/16</text>
+<path class="bar" d="M337.5 303V244q0 -6 6 -6h41q6 0 6 6V303Z"/>
+<text x="364" y="227" class="ink" text-anchor="middle" font-size="20" font-weight="600">26</text>
+<text x="364" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/17</text>
+<path class="bar" d="M423.5 303V291.5q0 -6 6 -6h41q6 0 6 6V303Z"/>
+<text x="450" y="274.5" class="ink" text-anchor="middle" font-size="20" font-weight="600">7</text>
+<text x="450" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/18</text>
+<path class="bar" d="M509.5 303V296.5q0 -6 6 -6h41q6 0 6 6V303Z"/>
+<text x="536" y="279.5" class="ink" text-anchor="middle" font-size="20" font-weight="600">5</text>
+<text x="536" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/19</text>
+<path class="bar" d="M595.5 303V298q0 -5 5 -5h43q5 0 5 5V303Z"/>
+<text x="622" y="282" class="ink" text-anchor="middle" font-size="20" font-weight="600">4</text>
+<text x="622" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/20</text>
+<path class="bar" d="M680.5 303V299.25q0 -3.75 3.75 -3.75h45.5q3.75 0 3.75 3.75V303Z"/>
+<text x="707" y="284.5" class="ink" text-anchor="middle" font-size="20" font-weight="600">3</text>
+<text x="707" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/21</text>
+<text x="793" y="292" class="ink" text-anchor="middle" font-size="20" font-weight="600">0</text>
+<text x="793" y="336" class="accent" text-anchor="middle" font-size="17" font-weight="600">12/22</text>
 </svg>
