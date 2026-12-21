@@ -8,6 +8,9 @@ const maps = new Map(Object.entries({
   "docs/wechat-tip.png": "1d53f11c634f85b285b6454c579e35f2d1f9bc39465648943bb1645ec0bfc467",
   "docs/cover-v1.1.0.jpg": "09c197cb41184f726655bfb9f4afe89667c06f657b33acf70d5faffaf2cb2312",
   "docs/guide-v1.1.0.jpg": "fd181f65dab1751415e5bb84c860a14914821a4f67ab5ee89879e7cecfff9ee6",
+  "docs/cover-v1.2.0.jpg": "2c2d96e70b4892cafe39d7ae8707c4a51c0d4858fdc01ef46c7f114991ebe1d6",
+  "docs/guide-v1.2.0.jpg": "24e11e99e16356161043e1e89514a071e9bc781c8f5ae4493b84afd71aece12a",
+  "docs/poster-v1.2.0.jpg": "5fc1a947ea1cbf19a64e8a1ca9cc17730c6d22af2f38f7c8e57811068f6f2e44",
 
   "docs/kitchen-v1.1.0.jpg": "a8ea8a667629899b818bcbbf510efe24c50b3a313cb738b506a80ab2d46dc3c5",
   "docs/lounge-v1.1.0.jpg": "07b01d2a3cdb9837df2fa0018955ec437ddd76a5541c07ef05d29047286e45be",
@@ -32,6 +35,12 @@ const allowed = new Set([
   '.github/workflows/stars.yml',
   'docs/STUDIO.md',
   'src/studio.js',
+  'src/frame.js',
+  'src/progressive.js',
+  'scripts/frame.mjs',
+  'studio/frame.py',
+  'tests/frame.test.mjs',
+  'tests/progressive.test.mjs',
   'scripts/studio.mjs',
   'studio/render.py',
   'studio/lounge.py',
@@ -67,6 +76,10 @@ const allowed = new Set([
   'scripts/check-public.mjs',
   'server.mjs',
   'src/furnish.js',
+  'src/fixtures.js',
+  'src/bath.js',
+  'src/optics.js',
+  'src/openings.js',
   'src/main.js',
   'src/plan.js',
   'src/scene.js',
@@ -76,7 +89,7 @@ const allowed = new Set([
   'tests/server.test.mjs',
   'tests/validate.test.mjs'
 ])
-const exampleHash = '4733fd8bacf2364595f96a6d9ea9fcab4ac152776c4a7f62df75555be420bfd4'
+const exampleHash = '57b2e4cac0d7e25e94c6a5f9d5da5902cefd0feb4f3d10fdad76ff7f87a1b403'
 const git = (...args) => execFileSync('git', args, { maxBuffer: 1024 * 1024 * 4 })
 const entries = git('ls-files', '--stage', '-z').toString('utf8').split('\0').filter(Boolean)
 let unsafe = 0

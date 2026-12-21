@@ -1,40 +1,141 @@
 {
   "version": 1,
-  "title": "四格小屋 · 虚构示例",
+  "title": "横厅三居 · 建面约 100 ㎡",
   "rooms": [
     {
       "id": "lounge",
-      "name": "会客区",
+      "name": "客厅",
       "kind": "lounge",
-      "x": 0, "z": 0, "width": 4.8, "depth": 4.1, "height": 2.8,
-      "finishes": { "floor": "honey", "wall": "almond", "wood": "cocoa" }
+      "x": 1.9, "z": 5.6, "width": 4.3, "depth": 3.4, "height": 2.8,
+      "finishes": { "floor": "honey", "wall": "almond", "wood": "cocoa" },
+      "openings": [
+        { "side": "right", "start": 0, "width": 3.4, "kind": "passage" },
+        { "side": "left", "start": 0.28, "width": 2.84, "kind": "passage" },
+        { "side": "top", "start": 3.4, "width": 0.9, "kind": "passage" }
+      ]
     },
     {
       "id": "sleep",
-      "name": "休息间",
+      "name": "主卧",
       "kind": "sleep",
-      "x": 4.8, "z": 0, "width": 3.4, "depth": 4.1, "height": 2.8,
-      "finishes": { "floor": "linen", "wall": "lilac", "wood": "birch" }
+      "x": 2.14, "z": 0, "width": 4.26, "depth": 2.9, "height": 2.8,
+      "finishes": { "floor": "linen", "wall": "lilac", "wood": "birch" },
+      "openings": [
+        { "side": "bottom", "start": 3.26, "width": 0.9, "kind": "door" },
+        { "side": "right", "start": 0.63, "width": 0.8, "kind": "door" },
+        { "side": "left", "start": 0.44, "width": 2.02, "kind": "window" }
+      ]
     },
     {
       "id": "dining",
-      "name": "用餐区",
+      "name": "餐厅",
       "kind": "dining",
-      "x": 0, "z": 4.1, "width": 4.8, "depth": 3.2, "height": 2.8,
-      "finishes": { "floor": "pebble", "wall": "sage", "wood": "birch" }
+      "x": 6.2, "z": 5.6, "width": 2.7, "depth": 3.4, "height": 2.8,
+      "finishes": { "floor": "honey", "wall": "almond", "wood": "birch" },
+      "openings": [
+        { "side": "right", "start": 1.6, "width": 1.8, "kind": "passage" },
+        { "side": "left", "start": 0, "width": 3.4, "kind": "passage" }
+      ]
     },
     {
       "id": "work",
-      "name": "创作间",
+      "name": "书房",
       "kind": "work",
-      "x": 4.8, "z": 4.1, "width": 3.4, "depth": 3.2, "height": 2.8,
-      "finishes": { "floor": "honey", "wall": "mist", "wood": "ink" }
+      "x": 6.4, "z": 1.6, "width": 2.5, "depth": 2.3, "height": 2.8,
+      "finishes": { "floor": "honey", "wall": "mist", "wood": "ink" },
+      "openings": [
+        { "side": "left", "start": 1.38, "width": 0.84, "kind": "door" },
+        { "side": "right", "start": 0.4, "width": 1.48, "kind": "window" }
+      ]
+    },
+    {
+      "id": "guest",
+      "name": "次卧",
+      "kind": "sleep",
+      "x": 1.4, "z": 2.9, "width": 3.9, "depth": 2.7, "height": 2.8,
+      "finishes": { "floor": "linen", "wall": "sage", "wood": "birch" },
+      "openings": [
+        { "side": "right", "start": 1.58, "width": 0.88, "kind": "door" },
+        { "side": "left", "start": 0.36, "width": 1.98, "kind": "window" }
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "厨房",
+      "kind": "kitchen",
+      "x": 8.9, "z": 4.9, "width": 2.3, "depth": 2.3, "height": 2.8,
+      "finishes": { "floor": "pebble", "wall": "almond", "wood": "cocoa" },
+      "openings": [
+        { "side": "bottom", "start": 0.21, "width": 1.23, "kind": "door" },
+        { "side": "top", "start": 0.18, "width": 1.22, "kind": "window" }
+      ]
+    },
+    {
+      "id": "entry",
+      "name": "玄关",
+      "kind": "entry",
+      "x": 8.9, "z": 7.2, "width": 1.77, "depth": 1.8, "height": 2.8,
+      "finishes": { "floor": "honey", "wall": "almond", "wood": "birch" },
+      "openings": [
+        { "side": "right", "start": 0.36, "width": 1.02, "kind": "door" },
+        { "side": "top", "start": 0.21, "width": 1.23, "kind": "door" },
+        { "side": "left", "start": 0, "width": 1.8, "kind": "passage" }
+      ]
+    },
+    {
+      "id": "balcony",
+      "name": "阳台",
+      "kind": "balcony",
+      "x": 0, "z": 5.6, "width": 1.9, "depth": 3.4, "height": 2.8,
+      "finishes": { "floor": "pebble", "wall": "almond", "wood": "birch" },
+      "openings": [
+        { "side": "right", "start": 0.28, "width": 2.84, "kind": "passage" },
+        { "side": "left", "start": 0, "width": 3.4, "kind": "window" }
+      ]
+    },
+    {
+      "id": "bath",
+      "name": "客卫",
+      "kind": "bath",
+      "x": 6.4, "z": 3.9, "width": 2.5, "depth": 1.7, "height": 2.8,
+      "finishes": { "floor": "sand-floor", "wall": "sand-wall", "wood": "birch" },
+      "openings": [
+        { "side": "left", "start": 0.63, "width": 0.8, "kind": "door" },
+        { "side": "right", "start": 0.17, "width": 0.67, "kind": "window" }
+      ]
+    },
+    {
+      "id": "ensuite",
+      "name": "主卫",
+      "kind": "bath",
+      "x": 6.4, "z": 0, "width": 2.5, "depth": 1.6, "height": 2.8,
+      "finishes": { "floor": "sand-floor", "wall": "sand-wall", "wood": "cocoa" },
+      "openings": [
+        { "side": "left", "start": 0.63, "width": 0.8, "kind": "door" },
+        { "side": "top", "start": 1.2, "width": 0.94, "kind": "window" }
+      ]
+    },
+    {
+      "id": "hall",
+      "name": "过道",
+      "kind": "empty",
+      "x": 5.3, "z": 2.9, "width": 1.1, "depth": 2.7, "height": 2.8,
+      "finishes": { "floor": "honey", "wall": "almond", "wood": "birch" },
+      "openings": [
+        { "side": "bottom", "start": 0, "width": 0.9, "kind": "passage" },
+        { "side": "top", "start": 0.1, "width": 0.9, "kind": "door" },
+        { "side": "left", "start": 1.58, "width": 0.88, "kind": "door" },
+        { "side": "right", "start": 0.08, "width": 0.84, "kind": "door" },
+        { "side": "right", "start": 1.63, "width": 0.8, "kind": "door" }
+      ]
     }
   ],
   "materials": [
     { "id": "honey", "name": "蜜糖木纹", "surface": "floor", "color": "#c89d71", "pattern": "oak" },
     { "id": "linen", "name": "亚麻木纹", "surface": "floor", "color": "#dac8ab", "pattern": "oak" },
     { "id": "pebble", "name": "卵石灰", "surface": "floor", "color": "#bdbbb2", "pattern": "stone" },
+    { "id": "sand-floor", "name": "浅砂洞石 · 地面", "surface": "floor", "color": "#D7C9B6", "pattern": "travertine" },
+    { "id": "sand-wall", "name": "浅砂洞石 · 墙面", "surface": "wall", "color": "#D7C9B6", "pattern": "travertine" },
     { "id": "almond", "name": "杏仁白", "surface": "wall", "color": "#eee6d9", "pattern": "plain" },
     { "id": "lilac", "name": "淡丁香", "surface": "wall", "color": "#e1dbeb", "pattern": "plain" },
     { "id": "sage", "name": "鼠尾草", "surface": "wall", "color": "#d3dfce", "pattern": "plain" },
@@ -48,33 +149,33 @@
       "id": "water-demo",
       "name": "用水示例",
       "kind": "water",
-      "room": "dining",
-      "detail": "沿用餐区边缘转向的虚构折线，仅用于演示路径选择。",
-      "points": [[0.4, 0.6, 4.6], [0.4, 0.6, 6.9], [2.4, 0.6, 6.9], [2.4, 1.1, 6.9]]
+      "room": "kitchen",
+      "detail": "厨房给水示意",
+      "points": [[11.03, 2.57, 6.73], [11.03, 2.57, 5.26], [9.6, 2.57, 5.26], [9.6, 0.87, 5.26]]
     },
     {
       "id": "power-demo",
       "name": "供电示例",
       "kind": "power",
       "room": "lounge",
-      "detail": "会客区虚构折线，用于观察不同高度的路径。",
-      "points": [[0.4, 1.8, 0.4], [0.4, 0.5, 0.4], [4.1, 0.5, 0.4], [4.1, 0.5, 2.1]]
+      "detail": "客厅插座示意",
+      "points": [[2.08, 1.5, 5.77], [2.08, 0.38, 5.77], [5.12, 0.38, 5.77], [5.12, 0.38, 6.17]]
     },
     {
       "id": "light-demo",
       "name": "照明示例",
       "kind": "light",
       "room": "sleep",
-      "detail": "从休息间一侧延伸到中央的虚构折线。",
-      "points": [[5.2, 1.5, 3.7], [5.2, 2.5, 3.7], [6.5, 2.5, 3.7], [6.5, 2.5, 2.1]]
+      "detail": "主卧照明示意",
+      "points": [[6.2, 1.2, 2.61], [6.2, 2.69, 2.61], [4.27, 2.69, 2.61], [4.27, 2.69, 1.45]]
     },
     {
       "id": "network-demo",
       "name": "网络示例",
       "kind": "network",
       "room": "work",
-      "detail": "沿创作间两侧延伸的虚构折线，仅用于演示路径追踪。",
-      "points": [[5.2, 0.7, 4.5], [7.8, 0.7, 4.5], [7.8, 0.7, 6.5], [7.8, 1.4, 6.5]]
+      "detail": "书房网络示意",
+      "points": [[8.72, 0.37, 3.68], [8.72, 0.37, 1.8], [7.38, 0.37, 1.8], [7.38, 0.73, 1.8]]
     }
   ]
 }

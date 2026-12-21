@@ -27,7 +27,7 @@
       <div class="tools">
         <button id="materials"><svg viewBox="0 0 24 24"><path d="M4 3h13v6H4zM17 6h4v7H11v3m-1 0h2v5h-2z"/></svg>换材</button>
         <button id="lines"><svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h10a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 0 0 7h10"/></svg>水电</button>
-        <button id="snapshot"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>取景</button>
+        <button id="snapshot"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>取景<span id="camera-detail" hidden>精渲</span></span></button>
       </div>
     </header>
     <section class="work">
@@ -47,6 +47,10 @@
     <footer>
       <div class="left">
         <select id="rooms" aria-label="房间"></select>
+        <select id="quality" aria-label="室内画质" hidden>
+          <option value="auto">自动画质</option><option value="eco">流畅</option>
+          <option value="standard">均衡</option><option value="high">精致</option>
+        </select>
         <button id="guide" hidden>用我的户型</button>
         <button id="reduce" title="跟随系统或手动减少动态效果">减少动效</button>
       </div>
@@ -78,8 +82,13 @@
         </div>
         <figcaption>
           <span id="picture-caption" aria-live="polite"></span>
-          <a id="save" download="room-view.png">保存 PNG</a>
+          <div class="capture-actions">
+            <button id="frame-compare" hidden>查看实时画面</button>
+            <button id="frame-render" hidden>精渲当前机位</button>
+            <a id="save" download="room-view.png">保存 PNG</a>
+          </div>
         </figcaption>
+        <p id="frame-status" role="status" hidden></p>
       </figure>
       <section id="studio" aria-label="精细样板" hidden>
         <div class="tabs" role="group" aria-label="样板场景">

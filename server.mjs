@@ -68,8 +68,8 @@ export async function loadProject({ root = here, example = false } = {}) {
 
 // Serve only these modules and the current manifest's assets. Never expose a directory.
 const modules = new Map([
-  ...['main.js', 'studio.js', 'scene.js', 'surfaces.js', 'furnish.js', 'plan.js', 'style.css',
-    'accents.js', 'interior.js', 'lighting.js', 'lounge.js', 'window.js',
+  ...['main.js', 'studio.js', 'frame.js', 'progressive.js', 'scene.js', 'surfaces.js', 'furnish.js', 'plan.js', 'style.css',
+    'accents.js', 'fixtures.js', 'bath.js', 'openings.js', 'interior.js', 'lighting.js', 'optics.js', 'lounge.js', 'window.js',
     'catalog.js', 'library.js', 'pattern.js', 'start.js', 'start.css', 'validate.js']
     .map(name => ['/src/' + name, 'src/' + name]),
   ...['kitchen', 'vanity', 'lounge']
@@ -77,7 +77,8 @@ const modules = new Map([
   ...[...scans.values()].map(url => [url, url.slice(1)]),
   ...['three.module.js', 'three.core.js']
     .map(name => ['/vendor/' + name, 'node_modules/three/build/' + name]),
-  ['/vendor/addons/geometries/RoundedBoxGeometry.js', 'node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js']
+  ...['geometries/RoundedBoxGeometry.js', 'objects/Reflector.js', 'environments/RoomEnvironment.js']
+    .map(name => ['/vendor/addons/' + name, 'node_modules/three/examples/jsm/' + name])
 ])
 
 export async function createViewer({ root = here, example = false, studio = false, studioOptions } = {}) {
@@ -104,8 +105,8 @@ export async function createViewer({ root = here, example = false, studio = fals
     if (req.headers.host !== local ||
         (req.headers.origin && req.headers.origin !== 'http://' + local) ||
         ['cross-site', 'same-site'].includes(req.headers['sec-fetch-site'])) return send(403, 'Forbidden')
-    if (req.url === '/api/studio') {
-      if (req.method === 'GET' || req.method === 'HEAD') {
+    if (req.url === '/api/studio' || req.url === '/api/frame') {
+      if (req.url === '/api/studio' && (req.method === 'GET' || req.method === 'HEAD')) {
         return send(200, JSON.stringify({ enabled: !!render }), '.json')
       }
       if (req.method === 'POST' && studio === true) {

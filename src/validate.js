@@ -105,8 +105,8 @@ export function validateProject(value) {
     })
 
   const rooms = group(value.rooms, 'rooms', 1, 128,
-    ['x', 'z', 'width', 'depth', 'height', 'kind', 'finishes'], ['drawing'], (room, at, previous) => {
-      choice(room.kind, at + '.kind', ['lounge', 'sleep', 'work', 'dining', 'empty'])
+    ['x', 'z', 'width', 'depth', 'height', 'kind', 'finishes'], ['drawing', 'openings'], (room, at, previous) => {
+      choice(room.kind, at + '.kind', ['lounge', 'sleep', 'work', 'dining', 'empty', 'bath', 'kitchen', 'entry', 'balcony'])
       range(room.x, at + '.x', -1000, 1000)
       range(room.z, at + '.z', -1000, 1000)
       range(room.width, at + '.width', 0.5, 100)
@@ -115,6 +115,23 @@ export function validateProject(value) {
       if (room.x + room.width > 1000 + EPS) fail(at + '.width', '房间右边界超出 1000 米')
       if (room.z + room.depth > 1000 + EPS) fail(at + '.depth', '房间下边界超出 1000 米')
       if (Object.hasOwn(room, 'drawing')) file(room.drawing, at + '.drawing', true)
+      if (Object.hasOwn(room, 'openings')) {
+        list(room.openings, at + '.openings', 0, 32)
+        const seen = []
+        for (const [i, gap] of room.openings.entries()) {
+          const path = at + '.openings[' + i + ']'
+          fields(gap, path, ['side', 'start', 'width', 'kind'])
+          choice(gap.side, path + '.side', ['top', 'right', 'bottom', 'left'])
+          choice(gap.kind, path + '.kind', ['door', 'passage', 'window'])
+          const span = ['left', 'right'].includes(gap.side) ? room.depth : room.width
+          range(gap.start, path + '.start', 0, span)
+          range(gap.width, path + '.width', 0.1, span)
+          if (gap.start + gap.width > span + EPS) fail(path, '开口超出墙段')
+          if (seen.some(o => o.side === gap.side && o.start < gap.start + gap.width - EPS &&
+              gap.start < o.start + o.width - EPS)) fail(path, '同一面墙的开口重叠')
+          seen.push(gap)
+        }
+      }
       fields(room.finishes, at + '.finishes', surfaces)
       for (const surface of surfaces) {
         const material = materials.get(room.finishes[surface])

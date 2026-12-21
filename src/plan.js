@@ -1,3 +1,5 @@
+import { apertures, edges } from './openings.js'
+
 const svgNS = 'http://www.w3.org/2000/svg'
 const accent = '#325c50'
 const ink = '#303d38'
@@ -44,6 +46,44 @@ function dimension(group, length, label, size, transform) {
   add(g, 'text', { x: half, y, fill: muted, 'font-size': size, 'font-weight': 500 }, label)
 }
 
+// Stroke each solid wall segment once visually. The drawing stays outside the
+// hit targets, so a click beside an opening still selects the underlying room.
+function drawStructure(group, rooms, scale) {
+  const weight = Math.max(.095, 2 / scale)
+  const stroke = (parent, d, width, color) =>
+    add(parent, 'path', { d, stroke: color, 'stroke-width': width, fill: 'none' })
+  const lines = []
+  for (const room of rooms) {
+    for (const { x, z, length, vertical, gaps } of edges(room)) {
+      function wall(a, b) {
+        if (b - a < .00001) return
+        lines.push(vertical ? 'M' + x + ' ' + (z + a) + 'V' + (z + b)
+          : 'M' + (x + a) + ' ' + z + 'H' + (x + b))
+      }
+      let cursor = 0
+      for (const gap of gaps) {
+        wall(cursor, gap.start)
+        cursor = gap.start + gap.width
+      }
+      wall(cursor, length)
+    }
+  }
+  stroke(group, lines.join(' '), weight, ink).setAttribute('stroke-linecap', 'square')
+  for (const { x, z, width: w, kind, inward, vertical } of apertures(rooms)) {
+    if (kind === 'passage') continue
+    const transform = vertical ? 'matrix(0 1 ' + inward + ' 0 ' + x + ' ' + z + ')'
+      : 'matrix(1 0 0 ' + inward + ' ' + x + ' ' + z + ')'
+    const g = add(group, 'g', { transform })
+    const pen = Math.max(.016, 1 / scale)
+    if (kind === 'window' || w > 1.15) {
+      stroke(g, 'M0 -.034H' + w + 'M0 .034H' + w + 'M' + w / 2 + ' -.05v.1', pen, '#6d817b')
+    } else {
+      stroke(g, 'M0 0A' + w + ' ' + w + ' 0 0 0 ' + w + ' ' + w, pen, '#bbc1b8')
+      stroke(g, 'M' + w + ' 0V' + w, pen * 1.5, '#8b9990')
+    }
+  }
+}
+
 /** 世界坐标按同一比例映射到平面，x 向右、z 向下。selected 为当前房间 ID。 */
 export function drawPlan(host, project, onRoom, selected = null) {
   observers.get(host)?.disconnect()
@@ -64,21 +104,24 @@ export function drawPlan(host, project, onRoom, selected = null) {
   svg.style.display = 'block'
   svg.style.userSelect = 'none'
   const guides = add(svg, 'g', { 'aria-hidden': 'true', 'pointer-events': 'none' })
-  const walls = add(svg, 'g', { 'aria-hidden': 'true', 'pointer-events': 'none', fill: 'none', stroke: ink })
+  const structured = rooms.some(r => r.openings?.length)
+  const walls = structured ? null : add(svg, 'g', { 'aria-hidden': 'true', 'pointer-events': 'none', fill: 'none', stroke: ink })
+  const labels = add(svg, 'g', { 'pointer-events': 'none', 'aria-hidden': 'true' })
   const plots = rooms.map(room => {
     const active = selected === room.id
     const area = (room.width * room.depth).toFixed(2) + ' m²'
-    const wall = add(walls, 'rect')
+    const wall = walls && add(walls, 'rect')
     const group = add(svg, 'g', {
       class: 'plan-room', 'data-room': room.id, role: 'button', tabindex: 0,
       'aria-pressed': active, 'aria-label': room.name, 'aria-description': area, cursor: 'pointer'
     })
     add(group, 'title', {}, room.name + ' · ' + area)
-    const base = add(group, 'rect', { fill: '#fdfdfa', stroke: ink, 'stroke-width': 1.6 })
+    const base = add(group, 'rect', { fill: '#fdfdfa', stroke: structured ? 'none' : ink, 'stroke-width': 1.6 })
     const tint = add(group, 'rect', { 'pointer-events': 'none' })
     const outline = add(group, 'rect', { fill: 'none', stroke: accent, 'pointer-events': 'none' })
-    const title = add(group, 'text', { 'font-weight': 600, 'pointer-events': 'none' })
-    const note = add(group, 'text', { fill: active ? accent : muted, 'pointer-events': 'none' }, area)
+    const caption = add(labels, 'g', structured ? { 'paint-order': 'stroke', stroke: '#f9f7f1', 'stroke-width': 3 } : {})
+    const title = add(caption, 'text', { 'font-weight': 600 })
+    const note = add(caption, 'text', { fill: active ? accent : muted }, area)
     let hover = false, focus = false
     function highlight() {
       const emphasized = hover || focus
@@ -107,17 +150,22 @@ export function drawPlan(host, project, onRoom, selected = null) {
       const padding = Math.min(4, w / 4, h / 4)
       const font = Math.max(11, Math.min(size * 1.42, w / 4.5, h / 3))
       const both = h > font * 3 && w > size * (area.length * 0.62 + 1.3)
-      attrs(wall, { x, y, ...box, 'stroke-width': size * 0.44 })
+      if (wall) attrs(wall, { x, y, ...box, 'stroke-width': size * 0.44 })
       group.setAttribute('transform', `translate(${x} ${y})`)
+      const offset = room.kind === 'entry' && room.openings?.some(g => g.side === 'right' && g.kind === 'door')
+        ? Math.min(w * .24, Math.max(0, (w - font * 2.5) / 2)) : 0
+      caption.setAttribute('transform', `translate(${x - offset} ${y})`)
       attrs(base, box)
       attrs(tint, box)
       attrs(outline, { x: padding, y: padding, width: w - 2 * padding, height: h - 2 * padding })
       attrs(title, { x: w / 2, y: h / 2 - (both ? font * 0.64 : 0), 'font-size': font })
-      title.textContent = h >= font + 10 ? fit(room.name, w - 16, font) : ''
+      title.textContent = h >= font + 10 ? fit(room.name, w - (structured ? 8 : 16), font) : ''
       attrs(note, { x: w / 2, y: h / 2 + font * 0.75, 'font-size': size, display: both ? 'inline' : 'none' })
     }
   })
 
+  const structure = structured && add(svg, 'g', { 'aria-hidden': 'true', 'pointer-events': 'none' })
+  svg.append(labels)
   function layout(w, h) {
     if (!w || !h) return
     const edge = Math.min(w, h)
@@ -127,6 +175,11 @@ export function drawPlan(host, project, onRoom, selected = null) {
     const x = (w - width * scale) / 2, y = (h - depth * scale) / 2
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`)
     guides.replaceChildren()
+    if (structure) {
+      structure.replaceChildren()
+      structure.setAttribute('transform', 'translate(' + (x - left * scale) + ' ' + (y - top * scale) + ') scale(' + scale + ')')
+      drawStructure(structure, rooms, scale)
+    }
     dimension(guides, width * scale, wide, size, `translate(${x} ${y})`)
     dimension(guides, depth * scale, deep, size, `translate(${x} ${y + depth * scale}) rotate(-90)`)
     rooms.forEach((room, i) => plots[i](x + (room.x - left) * scale, y + (room.z - top) * scale, scale, size))

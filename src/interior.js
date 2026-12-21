@@ -38,12 +38,18 @@ function landscape() {
   return map
 }
 
+export function fittedCeiling(data) {
+  const minimum = ['work', 'bath', 'kitchen'].includes(data.kind) ? 1.35 : 2.6
+  return data.kind !== 'empty' && Math.min(data.width, data.depth) >= minimum && data.height >= 2.16
+}
+
 // These fittings belong to the visual preset. The plan and recorded routes never use them.
 export function interior(data, t, wood) {
   const { width: w, depth: d, height: h } = data
   const group = new THREE.Group()
-  if (data.kind === 'empty' || Math.min(w, d) < 2.6 || h < 2.16) return { group, update() {} }
-  const shade = addWindow(group, data, t)
+  if (!fittedCeiling(data)) return { group, update() {} }
+  const shade = data.kind !== 'bath' && (!data.openings?.length || data.openings.some(o => o.side === 'left' && o.kind === 'window'))
+    ? addWindow(group, data, t) : () => {}
   const neutral = color => new THREE.MeshStandardMaterial({ color, roughness: 0.76 })
   const plaster = neutral(0xfaf6ee)
   const bronze = new THREE.MeshStandardMaterial({ color: 0x4c4237, roughness: 0.4, metalness: 0.28 })
@@ -80,6 +86,8 @@ export function interior(data, t, wood) {
     box(white, x, y, t + 0.05, frameW - 0.029, frameH - 0.029, 0.004)
     const m = new THREE.MeshStandardMaterial({ map: landscape(), roughness: 0.97 })
     box(m, x, y, t + 0.053, 0.826 * frameW, 0.514 * frameW, 0.003)
+  }
+  if (data.kind === 'lounge' && !data.openings?.some(o => o.side === 'right')) {
     // Flush timber doors flank an open, backlit display niche.
     const inset = Math.min(0.31, w * 0.065)
     const face = w - t - inset

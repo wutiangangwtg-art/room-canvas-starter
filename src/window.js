@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 
 // Both skies share the same silhouettes. Only the colours and lit windows change.
-function skyline(night, seed) {
+export function skyline(night, seed, frosted = false) {
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
     return seed / 4294967296
@@ -50,11 +50,31 @@ function skyline(night, seed) {
   blur.fillStyle = night ? '#2b394b' : '#fdfbf4'
   blur.fillRect(0, 0, 448, 384)
   blur.globalAlpha = night ? 0.97 : 0.66
-  blur.filter = night ? 'blur(1.7px)' : 'blur(2.4px)'
-  blur.drawImage(ctx.canvas, -6, -6, 460, 396)
+  blur.filter = frosted ? 'blur(24px)' : night ? 'blur(2.8px)' : 'blur(4.8px)'
+  blur.drawImage(ctx.canvas, -30, -30, 508, 444)
   const texture = new THREE.CanvasTexture(blur.canvas)
   texture.colorSpace = THREE.SRGBColorSpace
   return texture
+}
+
+// Slats are a single draw call. Keep the desk and window sill clear.
+export function studyBlind(parent, x, z, width, low, high) {
+  const step = .042
+  const count = Math.max(1, Math.floor((high - low) * .42 / step))
+  const slats = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(.044, .0028, width - .02),
+    new THREE.MeshStandardMaterial({ color: 0xe9e1d3, roughness: .67 }), count)
+  const pose = new THREE.Matrix4().makeRotationZ(.36)
+  for (let i = 0; i < count; i++) slats.setMatrixAt(i, pose.setPosition(x, high - .04 - i * step, z))
+  parent.add(slats)
+  const cord = new THREE.MeshStandardMaterial({ color: 0x807668, roughness: .85 })
+  const threads = new THREE.CylinderGeometry(.002, .002, count * step + .03, 6)
+  for (const sign of [-1, 1]) {
+    const thread = new THREE.Mesh(threads, cord)
+    thread.position.set(x - .021, high - count * step * .5 - .015, z + sign * width * .345)
+    thread.userData.noCast = true
+    parent.add(thread)
+  }
 }
 
 export function addWindow(root, data, t) {
@@ -76,6 +96,8 @@ export function addWindow(root, data, t) {
   const sky = new THREE.MeshBasicMaterial({
     map: skyline(false, seed), toneMapped: false, transparent: true, depthWrite: false
   })
+  dusk.userData.sky = 'night'
+  sky.userData.sky = 'day'
   put(pane, dusk, t + 0.007, y, z)
   put(pane, sky, t + 0.008, y, z).renderOrder = 1
 
@@ -99,6 +121,8 @@ export function addWindow(root, data, t) {
   const voile = new THREE.MeshBasicMaterial({
     vertexColors: true, side: THREE.DoubleSide, transparent: true, depthWrite: false
   })
+  linen.userData.curtain = 'linen'
+  voile.userData.curtain = 'sheer'
   voile.forceSinglePass = true
   function hang(sign, sheer) {
     const span = depth * (sheer ? 0.235 : 0.148)

@@ -7,8 +7,102 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 const envelopes = {
   lounge: [4.15, 2.64, 2.12],
   sleep: [3.65, 2.34, 1.62],
-  work: [3.65, 2.12, 1.93],
+  work: [2.27, 1.43, 2.36],
   dining: [3.58, 2.76, 1.92]
+}
+
+// Generated locally, including headless exports without DOM or network access.
+function sampledMap(width, height, sample) {
+  const bytes = new Uint8ClampedArray(width * height * 4)
+  for (let x = 0; x < width; x++) {
+    for (let y = 0; y < height; y++) {
+      bytes.set(sample(x / width, y / height), 4 * (y * width + x))
+    }
+  }
+  const map = new THREE.DataTexture(new Uint8Array(bytes.buffer), width, height)
+  map.colorSpace = THREE.SRGBColorSpace
+  map.magFilter = map.minFilter = THREE.LinearFilter
+  map.needsUpdate = true
+  return map
+}
+
+function shelfLight() {
+  return sampledMap(64, 64, (u, v) => {
+    const edge = Math.min(1, 13 * u, 13 * (1 - u))
+    return [255, 193, 119, 255 * edge * v ** 2.1]
+  })
+}
+
+// Indexed cushion rings share normals through the turn of the upholstery.
+function studyCushion() {
+  const shell = new THREE.BufferGeometry()
+  const xyz = [], uv = [], faces = [], seam = []
+  const sides = 88, rings = 26
+  for (let j = 0; j <= rings; j++) {
+    const a = Math.PI * (j / rings - .5)
+    const r = j === 0 || j === rings ? 0 : Math.cos(a) ** .31
+    for (let i = 0; i < sides; i++) {
+      const t = 2 * Math.PI * i / sides
+      const c = Math.cos(t), s = Math.sin(t)
+      const radius = r / Math.pow(c ** 6 + s ** 6, 1 / 6)
+      const y = .205 * radius * s
+      const x = .277 * radius * c * (1 + .083 * y)
+      const z = .049 * Math.sin(a) - 1.39 * x * x + .115 * y * y
+      xyz.push(x, y, z)
+      uv.push(.5 + x, .5 + y)
+      if (j === 17) seam.push(new THREE.Vector3(x, y, z))
+      if (!j) continue
+      const u = (j - 1) * sides + i, v = (j - 1) * sides + (i + 1) % sides
+      faces.push(u, v, u + sides, v, v + sides, u + sides)
+    }
+  }
+  shell.setAttribute('position', new THREE.Float32BufferAttribute(xyz, 3))
+  shell.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  shell.setIndex(faces)
+  shell.computeVertexNormals()
+  const piping = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seam, true), sides, .002, 5, true)
+  return { shell, piping }
+}
+
+function weave() {
+  let seed = 12431
+  const map = sampledMap(128, 128, (u, v) => {
+    seed = Math.imul(48271, seed) >>> 0
+    const thread = Math.sin(u * 64 * Math.PI) * Math.cos(v * 64 * Math.PI)
+    const tint = 198 + 18 * thread + 44 * seed / 4294967296
+    return [tint, tint, tint, 255]
+  })
+  map.repeat.set(9, 9)
+  map.wrapS = map.wrapT = THREE.RepeatWrapping
+  map.generateMipmaps = true
+  map.minFilter = THREE.LinearMipmapLinearFilter
+  return map
+}
+
+function studyDisplay() {
+  const tones = [[164, 163, 140], [119, 135, 126], [80, 101, 96], [45, 68, 68], [28, 42, 44]]
+  let seed = 163
+  const ridges = []
+  return sampledMap(384, 216, (u, v) => {
+    seed = Math.imul(48271, seed) >>> 0
+    const grain = (seed / 4294967296 - .5) * 12
+    if (v === 0) {
+      tones.forEach((_, i) => {
+        const a = 8 * u + 1.97 * i
+        ridges[i] = .577 - i * .104 + .093 * Math.cos(a) + .027 * Math.sin(a * 3)
+          + .012 * Math.sin(7.3 * a) + .001 * grain
+      })
+    }
+    for (let i = tones.length - 1; i >= 0; i--) {
+      if (v < ridges[i]) {
+        const haze = (ridges[i] - v) * 108 + grain
+        const [r, g, b] = tones[i]
+        return [r + haze, g + haze, b + haze, 255]
+      }
+    }
+    if (((u - .684) * 1.78) ** 2 + (v - .715) ** 2 < .005) return [255, 228, 184, 255]
+    return [294 - v * 136 + grain, 253 - v * 88 + grain, 211 - v * 42 + grain, 255]
+  })
 }
 
 /**
@@ -18,15 +112,17 @@ const envelopes = {
 export function furnish(group, room, wood) {
   if (!Object.hasOwn(envelopes, room.kind)) return
   const [width, depth, height] = envelopes[room.kind]
+  const study = room.kind === 'work'
   const scale = Math.min(
-    (room.width - 0.24) / width,
+    study ? 1 : Infinity,
+    (room.width - (study ? .19 : .24)) / width,
     (room.depth * 0.75 - 0.12) / depth,
     (room.height - 0.1) / height
   )
   if (!(scale > 0) || !Number.isFinite(scale)) return
 
   const layout = new THREE.Group()
-  layout.position.set(room.width / 2, 0, 0.12)
+  layout.position.set(room.width / 2, 0, study ? .062 : .12)
   layout.scale.setScalar(scale)
   group.add(layout)
   if (room.kind === 'lounge') {
@@ -221,30 +317,196 @@ export function furnish(group, room, wood) {
     }
   }
 
-  if (room.kind === 'work') {
-    legs(-0.394, 0.541, 0.834, 0.312, 0.742, 0.04, 0.049)
-    box(wood, -0.394, 0.743, 0.548, 1.964, 0.065, 0.85, 0.015)
-    box(wood, -0.394, 0.645, 0.235, 1.653, 0.151, 0.038, 0.009)
-    box(iron, -0.417, 0.79, 0.394, 0.312, 0.029, 0.193, 0.012)
-    strut(iron, [-0.417, 0.79, 0.356], [-0.417, 1.17, 0.356], 0.024)
-    box(iron, -0.417, 1.186, 0.42, 0.88, 0.508, 0.054, 0.021, [-0.045])
-    box(denim, -0.417, 1.19, 0.449, 0.853, 0.475, 0.008, 0.004, [-0.045])
-    box(denim, -0.355, 0.78, 0.724, 0.802, 0.008, 0.332, 0.004)
-    box(ecru, -0.415, 0.794, 0.717, 0.475, 0.022, 0.167, 0.008)
-    for (let i = 0; i < 4; i++) {
-      box(sand, -0.415, 0.806, 0.657 + i * 0.037, 0.428, 0.003, 0.021)
+  if (study) {
+    const dark = finish(0x232323, .42, .21)
+    const silver = finish(0xaba99e, .32, .55)
+    const linen = finish(0xd7c6ad, .94)
+    linen.map = linen.bumpMap = weave()
+    linen.bumpScale = .0007
+
+    // 75 cm worktop and a matching set of three drawers.
+    box(wood, 0, .73, .363, 2.27, .04, .72, .006)
+    box(wood, -.32, .604, .047, 1.55, .22, .024, .004)
+    box(wood, -1.084, .36, .362, .048, .708, .652, .004)
+    box(dark, -1.084, .009, .362, .038, .018, .62)
+    box(dark, .796, .043, .344, .56, .086, .54)
+    box(wood, .796, .397, .351, .61, .626, .61, .004)
+    box(dark, .796, .397, .661, .608, .622, .012)
+    for (const y of [.191, .397, .603]) {
+      box(wood, .796, y, .68, .606, .197, .027, .004)
+      box(brass, .796, y + .063, .703, .14, .009, .02, .003)
     }
-    box(glaze, -0.066, 0.798, 0.735, 0.069, 0.036, 0.111, 0.018)
-    books(-1.067, 0.776, 0.608)
-    plant(0.351, 0.776, 0.407, 0.517)
-    chair(-0.417, 1.38, -0.13, clay)
-    cabinet(1.181, 0.461, 0.872, 0.842, 0.5, 2)
-    vessel(1.392, 0.842, 0.445, 0.359, fjord)
-    for (let i = 0; i < 5; i++) {
-      const h = 0.221 + (i * 3 % 5) * 0.019
-      box([clay, ecru, denim, sand, ochre][i], 0.887 + i * 0.049,
-        0.842 + h / 2, 0.452, 0.047, h, 0.179, 0.003)
+
+    // A muted, grainy mountain landscape on a slim desktop display.
+    const screen = new THREE.MeshBasicMaterial({ map: studyDisplay(), toneMapped: false })
+    const cx = -.264
+    box(silver, cx, .756, .238, .212, .012, .173, .005)
+    box(silver, cx, .921, .184, .088, .33, .021, .003, [.14])
+    box(dark, cx, 1.102, .224, .738, .428, .031, .012)
+    box(screen, cx, 1.105, .24, .721, .406, .002)
+    box(silver, cx, .897, .24, .707, .005, .002)
+    box(fjord, cx + .046, .753, .496, .778, .006, .289, .003)
+    box(silver, cx, .764, .487, .34, .016, .13, .006)
+    box(dark, cx, .772, .487, .325, .003, .114)
+    const keycap = new RoundedBoxGeometry(.019, .0075, .0185, 1, .002)
+    const rows = [[1, 13, 2], [1.5, 13, 1.5], [1.75, 12, 2.25], [2.25, 11, 2.75],
+      [1.25, 1.25, 1.25, 6.25, 1.25, 1.25, 1.25, 1.25, 1]]
+    for (const [i, row] of rows.entries()) {
+      let left = cx - .16
+      const widths = i === 4 ? row : [row[0], ...Array(row[1]).fill(1), row[2]]
+      for (const pitch of widths) {
+        place(pitch > 1 && pitch < 3 ? sand : ecru, keycap,
+          [left + pitch * .01, .777, .487 + (i - 2) * .022],
+          rotation(.055), new THREE.Vector3(pitch - .038, 1, 1))
+        left += pitch * .02
+      }
     }
+    const mouse = new THREE.SphereGeometry(1, 22, 12, 0, 2 * pi, 0, pi / 2)
+    place(glaze, mouse, [cx + .273, .759, .496], rotation(), new THREE.Vector3(.034, .034, .059))
+    round(silver, cx + .273, .758, .496, .034, .032, .004, 1.69)
+    box(fjord, cx + .273, .791, .476, .004, .004, .014, .002)
+    // Recessed paper blocks and overhanging cloth covers share the block mesh.
+    const pages = finish(0xece4d6)
+    pages.map = sampledMap(2, 64, (_u, v) => {
+      const value = 232 + 14 * Math.cos(256 * v) + 9 * Math.sin(41 * v)
+      return [value, value, value, 255]
+    })
+    function folios(x, y, z) {
+      for (const [cover, w, d, h, yaw] of [[denim, .279, .198, .034, -.08],
+        [clay, .251, .175, .025, .13], [sand, .213, .16, .023, .026]]) {
+        turn(x, z, yaw, () => {
+          box(pages, 0, y + h / 2, 0, w - .009, h - .005, d - .01)
+          for (const sign of [-1, 1]) {
+            box(cover, 0, y + h / 2 + sign * (h / 2 - .00125), 0, w, .0025, d)
+          }
+          box(cover, -w / 2 + .003, y + h / 2, 0, .006, h, d)
+          box(fjord, -w / 2 + .012, y + h + .0001, 0, .0014, .0003, d)
+        })
+        y += h
+      }
+    }
+    folios(-.909, .75, .457)
+    // Tapered branches, with paired leaves folded along their midribs.
+    const stoneware = finish(0xb2a191, .78)
+    stoneware.bumpMap = linen.map
+    stoneware.bumpScale = .0009
+    const pot = new THREE.LatheGeometry([
+      [0, 0], [.05, 0], [.058, .004], [.067, .016], [.077, .047],
+      [.078, .087], [.076, .124], [.072, .127], [.068, .124], [.067, .096]
+    ].map(([r, h]) => new THREE.Vector2(r, h)), 48)
+    place(stoneware, pot, [.881, .75, .283])
+    round(dark, .881, .86, .283, .068, .068, .014)
+    const leaf = new THREE.PlaneGeometry(1, 1, 2, 7)
+    const pts = leaf.getAttribute('position')
+    for (let i = 0; i < pts.count; i++) {
+      const v = pts.getY(i) + .5
+      const x = pts.getX(i) * Math.pow(Math.sin(pi * v), .69)
+      pts.setXYZ(i, x, v, .138 * Math.sin(pi * v) - .128 * Math.abs(x))
+    }
+    leaf.computeVertexNormals()
+    sage.side = olive.side = THREE.DoubleSide
+    const stem = finish(0x63573a)
+    for (const [dx, dy, dz] of [[-.137, .258, .039], [.013, .393, -.027],
+      [-.076, .349, -.049], [.117, .292, .06], [.065, .203, -.11], [-.041, .176, .084]]) {
+      let prev = [.881, .864, .283]
+      for (let j = 1; j <= 9; j++) {
+        const t = j / 9
+        const node = [.881 + dx * t ** 1.52, .864 + dy * t, .283 + dz * t]
+        const radius = .0026 - t * .0015
+        strut(stem, prev, node, radius, radius * .875)
+        prev = node
+        if (j <= 2) continue
+        for (const side of [-1, 1]) {
+          const angle = dx * 33 + j * 1.124
+          const size = .048 + .014 * Math.sin(j * 3 + dy * 22)
+          place(j % 3 ? olive : sage, leaf, node,
+            rotation(.24 * side, angle, side * (1.62 - .91 * t)),
+            new THREE.Vector3(size * .59, size, size))
+        }
+      }
+    }
+    round(glaze, .4, .809, .24, .051, .048, .118)
+    round(fjord, .4, .865, .24, .047, .047, .007)
+    for (const s of [-1, 1]) {
+      strut(s < 0 ? brass : dark, [.4, .864, .234], [.4 + s * .043, .97 + .012 * s, .234], .0045)
+    }
+    // Upholstered swivel chair with a gently curved shell.
+    turn(-.329, 1.063, -.24, () => {
+      round(dark, 0, .223, 0, .027, .033, .293)
+      round(silver, 0, .317, 0, .018, .018, .16)
+      for (let i = 0; i < 5; i++) {
+        const a = 2 * pi * i / 5
+        const x = .265 * Math.sin(a), z = .265 * Math.cos(a)
+        strut(dark, [0, .114, 0], [x, .058, z], .023, .013)
+        round(dark, x, .032, z, .025, .025, .063)
+      }
+      box(dark, 0, .4, 0, .423, .038, .392, .018)
+      box(linen, 0, .456, 0, .526, .103, .463, .05)
+      for (const s of [-1, 1]) {
+        strut(dark, [s * .191, .402, .134], [s * .21, .63, .159], .015)
+        box(linen, .248 * s, .543, .032, .062, .193, .316, .03, [-.127, 0, -.042 * s])
+      }
+      const { shell, piping } = studyCushion()
+      place(linen, shell, [0, .692, .233], rotation(.133))
+      place(finish(0xb49f82), piping, [0, .692, .233], rotation(.133))
+    })
+    mount(layout)
+
+    const detail = new THREE.Group()
+    detail.visible = false
+    layout.add(detail)
+    const glow = new THREE.MeshBasicMaterial({ color: 0xffddae, toneMapped: false })
+    if (!room.openings?.some(o => o.side === 'top')) {
+      // A single soft wash behind the shelves keeps the number of lights constant.
+      const wash = new THREE.MeshBasicMaterial({
+        map: shelfLight(), transparent: true, depthWrite: false, toneMapped: false,
+        blending: THREE.AdditiveBlending
+      })
+      for (const y of [1.597, 2.031]) {
+        box(wood, 0, y, .135, 2.27, .034, .27, .004)
+        box(glow, 0, y - .019, .192, 2.175, .005, .019)
+        const height = y < 2 ? .806 : .395
+        const beam = new THREE.Mesh(new THREE.PlaneGeometry(2.27, height), wash)
+        beam.position.set(0, y - .017 - height / 2, .003)
+        beam.userData.noCast = true
+        detail.add(beam)
+      }
+      folios(.21, 1.614, .135)
+      vessel(.831, 1.614, .145, .278, glaze)
+      vessel(.638, 1.614, .135, .186, fjord)
+      vessel(-.695, 2.048, .13, .236, clay)
+      folios(-.382, 2.048, .137)
+      for (const [x, y, count] of [[-.973, 1.614, 10], [.418, 2.048, 7]]) {
+        let cursor = x
+        for (let i = 0; i < count; i++) {
+          const h = .205 + ((i * 7) % 5) * .019
+          const w = .021 + (i * 3 % 7) * .004
+          const d = .156 + (i % 4) * .011
+          const mat = [sand, ecru, fjord, clay, dark, ecru][i % 6]
+          const lean = i === count - 1 ? .164 : 0
+          const u = cursor + w / 2 + h * Math.sin(lean) / 2
+          const mid = y + (h * Math.cos(lean) + w * Math.sin(lean)) / 2
+          box(pages, u, mid, .13, w - .004, h - .007, d - .006, 0, [0, 0, lean])
+          for (const sign of [-1, 1]) {
+            box(mat, u + sign * (w - .002) / 2, mid, .13, .002, h, d, 0, [0, 0, lean])
+          }
+          const face = .13 + d / 2
+          box(mat, u, mid, face, w, h, .005, 0, [0, 0, lean])
+          for (const offset of [h * .31, h * .255, h * -.38]) {
+            if (i % 3 === 1 && offset > 0) continue
+            box(i % 3 ? brass : fjord, u - Math.sin(lean) * offset, mid + offset,
+              face + .003, w * .58, i % 2 ? .004 : .002, .001, 0, [0, 0, lean])
+          }
+          cursor += w + .003
+        }
+      }
+      mount(detail)
+      return { scale, detail, light(day) {
+        wash.opacity = .425 - .275 * day
+        glow.color.setRGB(.89 + .11 * day, .59 + .21 * day, .305 + .235 * day)
+      } }
+    }
+    return { scale, detail, light() {} }
   }
 
   if (room.kind === 'dining') {
@@ -262,21 +524,26 @@ export function furnish(group, room, wood) {
     plant(1.399, 0, 0.51, 1.055)
   }
 
-  for (const [material, byShape] of batches) {
-    for (const [geometry, transforms] of byShape) {
-      const repeated = transforms.length > 1
-      const mesh = repeated
-        ? new THREE.InstancedMesh(geometry, material, transforms.length)
-        : new THREE.Mesh(geometry, material)
-      if (repeated) {
-        transforms.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))
-        mesh.instanceMatrix.needsUpdate = true
-      } else {
-        transforms[0].decompose(mesh.position, mesh.quaternion, mesh.scale)
+  mount(layout)
+
+  function mount(parent) {
+    for (const [material, byShape] of batches) {
+      for (const [geometry, transforms] of byShape) {
+        const repeated = transforms.length > 1
+        const mesh = repeated
+          ? new THREE.InstancedMesh(geometry, material, transforms.length)
+          : new THREE.Mesh(geometry, material)
+        if (repeated) {
+          transforms.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))
+          mesh.instanceMatrix.needsUpdate = true
+        } else {
+          transforms[0].decompose(mesh.position, mesh.quaternion, mesh.scale)
+        }
+        mesh.castShadow = true
+        mesh.receiveShadow = true
+        parent.add(mesh)
       }
-      mesh.castShadow = true
-      mesh.receiveShadow = true
-      layout.add(mesh)
     }
+    batches.clear()
   }
 }

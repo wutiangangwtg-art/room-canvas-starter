@@ -22,6 +22,9 @@
 !/docs/*.md
 !/docs/cover-v1.1.0.jpg
 !/docs/guide-v1.1.0.jpg
+!/docs/cover-v1.2.0.jpg
+!/docs/guide-v1.2.0.jpg
+!/docs/poster-v1.2.0.jpg
 !/docs/stars.svg
 !/docs/wechat-tip.png
 !/scripts/stars.mjs
@@ -29,6 +32,7 @@
 !/.github/workflows/
 !/.github/workflows/stars.yml
 !/scripts/studio.mjs
+!/scripts/frame.mjs
 !/studio/
 !/studio/*.py
 !/docs/kitchen-v1.1.0.jpg

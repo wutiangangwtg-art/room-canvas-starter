@@ -292,7 +292,11 @@ function start({ project, source }) {
     for (const b of all('[data-scheme]')) pressed(b, b.dataset.scheme === scheme)
     $('.work').classList.toggle('open', !!tool)
     $('aside').inert = !tool
-    $('#hint').textContent = planar ? '点房间查看尺寸和图纸' : room ? '拖动环视 · 滚轮变焦 · Esc 返回' :
+    const interior = mode === 'real' && !!room
+    $('#quality').hidden = !interior
+    $('#guide').hidden = source !== 'example' || interior
+    $('#camera-detail').hidden = !interior
+    $('#hint').textContent = interior ? '' : planar ? '点房间查看尺寸和图纸' : room ? '拖动环视 · 滚轮变焦 · Esc 返回' :
       route ? '拖动查看走向 · Esc 收起线路' : '点房间进入 · 拖动旋转 · 滚轮缩放'
     $('#heading').textContent = tool === 'finish' ? '材质搭配' : tool === 'lines' ? '水电追踪' : getRoom(room)?.name || ''
     panel.classList.toggle('finishing', tool === 'finish')
@@ -305,6 +309,7 @@ function start({ project, source }) {
       if (focused?.[key]) panel.querySelector('[data-' + key + '="' + focused[key] + '"]')?.focus({ preventScroll: true })
     }
     if (planar) {
+      scene?.pause(true)
       drawPlan($('#plan'), project, enter, room)
       return
     }
@@ -318,12 +323,14 @@ function start({ project, source }) {
         return switchMode('plan')
       }
     }
-    scene.update({ mode, room, lighting, finishes: plans[scheme], route, reduced: less })
+    scene.pause(false)
+    scene.update({ mode, room, lighting, finishes: plans[scheme], route, reduced: less, quality: $('#quality').value })
   }
 
   $('#rooms').add(new Option('全屋视角', ''))
   for (const r of rooms) $('#rooms').add(new Option(r.name, r.id))
   $('#rooms').onchange = e => enter(e.target.value)
+  $('#quality').onchange = render
   $('#back').onclick = home
   $('#materials').onclick = () => show('finish')
   $('#lines').onclick = () => show('lines')
@@ -335,7 +342,8 @@ function start({ project, source }) {
   const picture = $('#picture')
   mountStudio({
     rooms, plans, materials: catalog.materials, signal: lifetime.signal,
-    current: () => ({ room: room || scope, scheme, lighting, snapshot: mode === 'plan' ? null : () => scene.snapshot() })
+    current: () => ({ room: room || scope, scheme, lighting, snapshot: mode === 'plan' ? null : () => scene.snapshot(),
+      frame: mode === 'real' && room ? () => scene.frameSource() : null })
   })
   window.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || e.defaultPrevented || e.repeat || e.isComposing || picture.open) return
@@ -360,6 +368,10 @@ function start({ project, source }) {
   })
   document.body.dataset.source = source
   notify('')
+  if (source === 'example') {
+    const requested = new URLSearchParams(location.search).get('room')
+    if (getRoom(requested)) return enter(requested)
+  }
   render()
 }
 

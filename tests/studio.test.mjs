@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { readFileSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { request } from 'node:http'
 import path from 'node:path'
@@ -11,7 +12,29 @@ import { createViewer } from '../server.mjs'
 
 const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
 const script = fileURLToPath(new URL('../studio/render.py', import.meta.url))
+const frameScript = fileURLToPath(new URL('../studio/frame.py', import.meta.url))
 const input = { scene: 'kitchen', light: 'night', wall: '#f0dabc', wood: '#CCBB88', floor: '#dadada' }
+const encode = array => Buffer.from(array.buffer).toString('base64')
+
+function currentFrame() {
+  const matrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+  return {
+    width: 800, height: 600, light: 'day', quality: 'standard', key: [-1, .475, .38],
+    rooms: [{ kind: 'work', x: 0, z: 0, width: 3, depth: 3, height: 2.6 }],
+    camera: matrix, proj: [.75, 0, 0, 0, 0, 1, 0, 0, 0, -.08, -1.001, -1, 0, 0, -.044, 0],
+    geometries: {
+      0: { type: 'Mesh', p: encode(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0])),
+        n: null, c: null, uv: encode(new Float32Array([0, 0, 1, 0, 0, 1])),
+        i: encode(new Uint32Array([0, 1, 2])) }
+    },
+    objects: [{ room: 0, mat: 1, geo: 0, matrix }],
+    materials: {
+      1: { kind: 'standard', color: [1, 1, 1], opacity: 1, vertex: false, bump: .001,
+        map: { id: 2, repeat: [1, 1], flip: true, srgb: true, width: 1, height: 1 } }
+    },
+    textures: { 2: pixel.toString('base64') }
+  }
+}
 
 // Simulate the renderer with a real, cancellable Node child. No external
 // application is needed, and production command arguments are inspected here.
@@ -27,8 +50,12 @@ async function fixture(t, { enabled = true, python = false, missing = false, tim
       error: 'console.error(process.cwd()); process.exit(1)',
       wait: 'setInterval(() => {}, 5000)'
     }[mode]
+    const frame = args.includes('--input') && {
+      scene: JSON.parse(readFileSync(path.join(options.cwd, 'scene.json'), 'utf8')),
+      texture: readFileSync(path.join(options.cwd, 'tex-2.png'))
+    }
     const child = spawn(process.execPath, ['-e', source, pixel.toString('base64')], options)
-    calls.push({ binary, args, options, child })
+    calls.push({ binary, args, options, child, frame })
     started.resolve(child)
     return child
   }
@@ -71,6 +98,7 @@ test('默认保持只读，缺少渲染器时报告不可用', async t => {
     const status = await post({ method: 'GET' })
     assert.deepEqual(JSON.parse(status.body), { enabled: false })
     assert.equal((await post()).status, enabled ? 503 : 405)
+    assert.equal((await post({ url: '/api/frame' })).status, enabled ? 503 : 405)
     assert.equal(calls.length, 0)
   }
 })
@@ -177,5 +205,83 @@ test('普通启动仅提供三个固定构图的内置日景', async t => {
   for (const url of ['/samples/private.jpg', '/studio/render.py', '/docs/STUDIO.md']) {
     assert.equal((await post({ url, method: 'GET' })).status, 404)
   }
+  assert.equal(calls.length, 0)
+})
+
+test('当前机位的场景和贴图仅写入独立目录，成功只回传 PNG 并删除临时文件', async t => {
+  for (const python of [false, true]) {
+    const { post, calls } = await fixture(t, { python })
+    const scene = currentFrame()
+    const body = JSON.stringify(scene)
+    const response = await post({ url: '/api/frame', body: [body.slice(0, 20), body.slice(20).padEnd(2048)] })
+    assert.equal(response.status, 200)
+    assert.deepEqual(response.body, pixel)
+    const [{ args, options, frame }] = calls
+    delete scene.textures
+    assert.deepEqual(frame.scene, scene)
+    assert.deepEqual(frame.texture, pixel)
+    assert.equal(options.env.SECRET, undefined)
+    assert.equal(options.shell, false)
+    assert.deepEqual(args, [
+      ...(python ? ['-I', '-B'] : ['--background', '--factory-startup', '--python-exit-code', '1', '--python']),
+      frameScript, '--', '--input', path.join(options.cwd, 'scene.json'), '--output', path.join(options.cwd, 'frame.png')
+    ])
+    await assert.rejects(stat(options.cwd), { code: 'ENOENT' })
+  }
+})
+
+test('当前机位拒绝额外信息、无效引用、越界网格及异常贴图', async t => {
+  const { post, calls } = await fixture(t)
+  const url = '/api/frame', body = JSON.stringify(currentFrame())
+  assert.equal((await post({ url, body, overrides: { 'x-room-render': null } })).status, 403)
+  assert.equal((await post({ url, body, overrides: { 'content-length': 48 * 1024 * 1024 + 1 } })).status, 413)
+  assert.equal((await post({ url, body: JSON.stringify(input) })).status, 400)
+  assert.equal((await post({ url: '/api/frame?args', body })).status, 405)
+  assert.equal((await post({ url: '/studio/frame.py', method: 'GET' })).status, 404)
+  for (const change of [
+    scene => { scene.input = 'file' },
+    scene => { scene.rooms[0].name = 'unused' },
+    scene => { scene.width = 1921 },
+    scene => { scene.quality = 'unknown' },
+    scene => { scene.camera[15] = 0 },
+    scene => { scene.proj[5] = 0 },
+    scene => { scene.proj[10] = 1 },
+    scene => { scene.proj[14] = 0 },
+    scene => { scene.width = 600 },
+    scene => { scene.objects[0].room = 1 },
+    scene => { scene.objects[0].mat = 0 },
+    scene => { scene.geometries[0].p = encode(new Float32Array(9).fill(NaN)) },
+    scene => { scene.geometries[0].uv = 'AAAA' },
+    scene => { scene.geometries[0].i = encode(new Uint32Array([0, 1, 3])) },
+    scene => { scene.materials[1].map.id = 'folder/file' },
+    scene => { scene.materials[1].map.width = 1025 },
+    scene => { scene.materials[1].map.height = 2 },
+    scene => { scene.textures = {} },
+    scene => { scene.textures[2] = pixel.subarray(0, -3).toString('base64') },
+    scene => { scene.textures.extra = scene.textures[2] }
+  ]) {
+    const data = currentFrame()
+    change(data)
+    assert.equal((await post({ url, body: JSON.stringify(data) })).status, 400)
+  }
+  assert.equal(calls.length, 0)
+})
+
+test('当前机位与精细样板共享同一渲染任务限额，超时清除场景和贴图', async t => {
+  const { post, calls, started } = await fixture(t, { mode: 'wait', timeoutMs: 450 })
+  const pending = post({ url: '/api/frame', body: JSON.stringify(currentFrame()) })
+  const child = await started
+  assert.equal((await post()).status, 409)
+  assert.equal((await pending).status, 504)
+  assert.equal(calls.length, 1)
+  assert.equal(child.killed, true)
+  await assert.rejects(stat(calls[0].options.cwd), { code: 'ENOENT' })
+})
+
+test('中断传输的场景在超时后释放渲染名额', async t => {
+  const { post, calls } = await fixture(t, { timeoutMs: 200 })
+  const stalled = await post({ url: '/api/frame', body: '{', overrides: { 'content-length': 2048 } })
+  assert.equal(stalled.status, 504)
+  assert.equal((await post({ body: '{}' })).status, 400)
   assert.equal(calls.length, 0)
 })

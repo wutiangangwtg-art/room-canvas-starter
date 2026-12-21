@@ -1,13 +1,15 @@
 import { spawn } from 'node:child_process'
+import { on } from 'node:events'
 import { constants } from 'node:fs'
 import { access, lstat, mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { frameLimit, validateFrame, writeFrame } from './frame.mjs'
 
 const script = fileURLToPath(new URL('../studio/render.py', import.meta.url))
+const frameScript = fileURLToPath(new URL('../studio/frame.py', import.meta.url))
 const keys = ['scene', 'light', 'wall', 'wood', 'floor']
-const limit = 1024
 const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
 
 async function findRenderer(env) {
@@ -33,11 +35,13 @@ async function findRenderer(env) {
   return null
 }
 
-async function parseRequest(req) {
+async function parseRequest(req, signal) {
+  const current = req.url === '/api/frame'
+  const limit = current ? frameLimit : 1024
   if (Number(req.headers['content-length']) > limit) return { status: 413 }
   const chunks = []
   let size = 0
-  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+  for await (const [chunk] of on(req, 'data', { close: ['end'], signal })) {
     size += chunk.length
     if (size > limit) {
       req.resume()
@@ -47,6 +51,7 @@ async function parseRequest(req) {
   }
   const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))
   const config = JSON.parse(text)
+  if (current) return { config: validateFrame(config) }
   // None of the five permitted string values can contain a colon. Reject
   // duplicate fields too, even though JSON.parse would keep the last value.
   if (!config || typeof config !== 'object' || Object.keys(config).length !== keys.length ||
@@ -105,7 +110,13 @@ async function render(engine, config, dir, signal, launch) {
   signal.throwIfAborted()
   const output = path.join(dir, 'frame.png')
   const args = python ? ['-I', '-B'] : ['--background', '--factory-startup', '--python-exit-code', '1', '--python']
-  args.push(script, '--', ...keys.flatMap(key => ['--' + key, config[key]]), '--output', output)
+  if (config.textures) {
+    const input = await writeFrame(config, dir, signal)
+    args.push(frameScript, '--', '--input', input, '--output', output)
+  } else {
+    args.push(script, '--', ...keys.flatMap(key => ['--' + key, config[key]]), '--output', output)
+  }
+  signal.throwIfAborted()
   await new Promise((resolve, reject) => {
     const child = launch(file, args, {
       cwd: dir, env: isolatedEnv(home, temp, file), stdio: 'ignore', windowsHide: true, shell: false
@@ -137,10 +148,8 @@ export async function createStudio({ env = process.env, launch = spawn, timeoutM
         req.headersDistinct['content-type'].length !== 1 || headers['content-encoding']) {
       return send(415, 'Expected JSON')
     }
-    if (busy) return send(409, 'Render in progress')
-    const { config, status } = await parseRequest(req).catch(() => ({ status: 400 }))
-    if (res.destroyed) return
-    if (status) return send(status, 'Invalid request')
+    // Reserve before buffering a potentially large frame. Both render modes
+    // share a single memory, process and cancellation budget.
     if (busy) return send(409, 'Render in progress')
     busy = true
     const control = new AbortController()
@@ -149,6 +158,10 @@ export async function createStudio({ env = process.env, launch = spawn, timeoutM
     const timer = setTimeout(cancel, timeoutMs)
     let frame
     try {
+      const { config, status } = await parseRequest(req, control.signal).catch(() => ({ status: 400 }))
+      if (res.destroyed) return
+      control.signal.throwIfAborted()
+      if (status) return send(status, 'Invalid request')
       const dir = await mkdtemp(path.join(tmpdir(), 'room-render-'))
       try {
         frame = await render(engine, config, dir, control.signal, launch)

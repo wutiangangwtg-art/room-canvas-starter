@@ -31,6 +31,9 @@ export function createSurfaces(materials, redraw, report) {
 
   function create(surface) {
     const mat = new THREE.MeshStandardMaterial({ roughness: roughness[surface] })
+    mat.userData.surface = surface
+    mat.userData.tile = { value: 0 }
+    mat.bumpScale = { floor: .0038, wood: .0022, wall: .003 }[surface]
     bindings.set(mat, null)
     return mat
   }
@@ -51,6 +54,7 @@ export function createSurfaces(materials, redraw, report) {
       mat.map = texture
       mat.needsUpdate = true
     }
+    mat.bumpMap = mat.map
     previous?.mixed.dispose()
     redraw()
   }
@@ -61,7 +65,11 @@ export function createSurfaces(materials, redraw, report) {
     if (!item) return
     const token = { id }
     bindings.set(mat, token)
-    if (!cache.has(id)) cache.set(id, tiled(drawPattern(item)))
+    const timber = item.surface === 'wood'
+    const pattern = timber && item.pattern === 'oak' ? 'veneer' : item.pattern
+    mat.userData.tile.value = !item.texture && item.pattern === 'travertine' ? 1 : 0
+    mat.roughness = mat.userData.tile.value ? .51 : roughness[item.surface]
+    if (!cache.has(id)) cache.set(id, tiled(drawPattern({ ...item, pattern })))
     const fallback = cache.get(id)
     const url = imageUrl(item)
     if (!url || assets.has(id)) {
@@ -79,8 +87,10 @@ export function createSurfaces(materials, redraw, report) {
       pending.set(id, { loading, reported: false })
     }
     const request = pending.get(id)
+    token.loading = true
     request.loading.then(map => {
       if (disposed || bindings.get(mat) !== token) return
+      token.loading = false
       if (!map && !request.reported) {
         request.reported = true
         report('纹理未能载入，已使用备用色。')
@@ -93,7 +103,7 @@ export function createSurfaces(materials, redraw, report) {
     for (const [mat, blend] of blends) {
       const p = reduced ? 1 : THREE.MathUtils.clamp((time - blend.start) / 300, 0, 1)
       if (p === 1) {
-        mat.map = blend.texture
+        mat.bumpMap = mat.map = blend.texture
         blend.mixed.dispose()
         blends.delete(mat)
         continue
@@ -121,5 +131,6 @@ export function createSurfaces(materials, redraw, report) {
     blends.clear()
   }
 
-  return { create, select, advance, dispose }
+  return { create, select, advance, dispose,
+    loading: mat => !!bindings.get(mat)?.loading }
 }

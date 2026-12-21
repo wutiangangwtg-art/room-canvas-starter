@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { validateProject } from '../src/validate.js'
+import { apertures, connectedAreas } from '../src/openings.js'
 
 const source = await readFile(new URL('../example/project.json', import.meta.url), 'utf8')
 const project = () => JSON.parse(source)
@@ -18,17 +19,56 @@ function rejects(field, change) {
   })
 }
 
-test('示例由四个相邻空间组成，涵盖三类材质和四种路径', () => {
+test('三居示例分区约 78.59 平方米，复用原有家具、三类材质和四种路径', () => {
   const data = project()
   assert.equal(validateProject(data), data)
   assert.deepEqual(data, project())
-  assert.deepEqual(data.rooms.map(room => room.kind), ['lounge', 'sleep', 'dining', 'work'])
+  assert.deepEqual(data.rooms.slice(0, 4).map(room => room.kind), ['lounge', 'sleep', 'dining', 'work'])
+  assert.equal(data.rooms.length, 11)
+  assert.equal(data.rooms.filter(r => r.kind === 'bath').length, 2)
+  assert.equal(data.rooms.filter(r => r.kind === 'sleep').length, 2)
   assert.ok(data.rooms.every(room => room.height === 2.8))
   const area = data.rooms.reduce((sum, room) => sum + room.width * room.depth, 0)
-  assert.ok(Math.abs(area - 8.2 * 7.3) < 1e-8)
-  assert.equal(data.materials.length, 10)
+  assert.ok(Math.abs(area - 78.59) < 1e-8)
+  assert.equal(data.materials.length, 12)
   assert.deepEqual(new Set(data.materials.map(m => m.surface)), new Set(['floor', 'wall', 'wood']))
   assert.deepEqual(data.routes.map(route => route.kind), ['water', 'power', 'light', 'network'])
+})
+
+test('从入户门能到达每个房间，开口对齐，通厅可见阳台和餐厅', () => {
+  const { rooms } = project()
+  const gaps = apertures(rooms)
+  const doors = gaps.filter(g => g.kind !== 'window')
+  const external = doors.filter(g => !g.to)
+  assert.equal(external.length, 1)
+  assert.equal(external[0].from, 'entry')
+  assert.equal(external[0].kind, 'door')
+  const reached = new Set(['entry'])
+  for (const id of reached) {
+    for (const { from, to } of doors) {
+      if (id === from && to) reached.add(to)
+      if (id === to) reached.add(from)
+    }
+  }
+  assert.deepEqual(reached, new Set(rooms.map(r => r.id)))
+  assert.ok(gaps.filter(g => g.kind === 'window').every(g => !g.to))
+  const open = connectedAreas(rooms)
+  assert.deepEqual(open.get('lounge'), new Set(['lounge', 'dining', 'hall', 'entry', 'balcony']))
+  assert.deepEqual(open.get('sleep'), new Set(['sleep']))
+})
+
+test('旧数据可以省略开口，开口必须位于墙内且互不重叠', () => {
+  const data = project()
+  for (const r of data.rooms) delete r.openings
+  assert.doesNotThrow(() => validateProject(data))
+  assert.deepEqual(apertures(data.rooms), [])
+  for (const openings of [null, [null], Array(33).fill({})]) {
+    rejects('rooms[0].openings', p => { p.rooms[0].openings = openings })
+  }
+  for (const patch of [{ side: 'x' }, { kind: 'x' }, { start: -1 }, { width: 0 }, { start: .1 }, { extra: true }]) {
+    rejects('rooms[0].openings[0]', p => Object.assign(p.rooms[0].openings[0], patch))
+  }
+  rejects('rooms[0].openings[3]', p => p.rooms[0].openings.push({ ...p.rooms[0].openings[0] }))
 })
 
 test('允许空房间、负坐标、无路径和不带纹理的三种基础材质', () => {
@@ -111,10 +151,10 @@ test('文件字段只接收安全的本地单文件名，PDF 仅用于图纸', (
 
 test('接缝容忍小数运算误差，拒绝无效尺寸和交叠', () => {
   const data = project()
-  data.rooms[1].x = 4.8 - Number.EPSILON * 4
+  data.rooms[2].x = 6.2 - Number.EPSILON * 4
   assert.doesNotThrow(() => validateProject(data))
-  rejects('rooms[1]', p => { p.rooms[1].x = 4.79 })
-  rejects('rooms[2]', p => { p.rooms[2].z = 4.09 })
+  rejects('rooms[1]', p => { p.rooms[1].z = 5.59 })
+  rejects('rooms[2]', p => { p.rooms[2].x = 6.19 })
   for (const [key, value] of [['x', NaN], ['z', Infinity], ['width', 0], ['depth', -1], ['height', 21], ['height', '2.8']]) {
     rejects('rooms[0].' + key, p => { p.rooms[0][key] = value })
   }
@@ -122,11 +162,11 @@ test('接缝容忍小数运算误差，拒绝无效尺寸和交叠', () => {
 
 test('路径使用世界坐标 [x,y,z]，允许跨房间和贴边，拒绝越界与相邻重复点', () => {
   const data = project()
-  data.routes[0].points = [[0, 0, 0], [4.8, 2.8, 4.1], [8.2, 2.8, 7.3]]
+  data.routes[0].points = [[0, 0, 9], [6.2, 2.8, 9], [8.9, 2.8, 7.2], [11.2, 2.8, 4.9]]
   assert.doesNotThrow(() => validateProject(data))
   for (const point of [[1, 2], [1, 1, 2, 3], [NaN, 1, 1], [1, -0.01, 1], [1, 2.81, 1], [1, 2, Infinity], [9, 1, 3]]) {
     rejects('routes[0].points[0]', p => { p.routes[0].points[0] = point })
   }
   rejects('routes[0].points[1]', p => { p.routes[0].points[1] = p.routes[0].points[0] })
-  rejects('routes[0].points', p => { p.routes[0].points = [[0, 1, 0], [1, 1, 1]] })
+  rejects('routes[0].points', p => { p.routes[0].points = [[2, 1, 6], [3, 1, 6]] })
 })

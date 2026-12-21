@@ -192,3 +192,25 @@ body:has(.finishing) .work { --panel:clamp(305px,25vw,376px) }
   #studio select { font-size:16px }
   #studio-config { padding-top:9px }
 }
+
+/* Render controls share the existing camera toolbar. */
+#frame-render { background:var(--green);color:white;font-weight:600;padding:8px 17px }
+#frame-render:hover { background:#23463c }
+#frame-render.running,#frame-compare,#picture[data-view=quick]:has(#frame-render:not([hidden])) #save {
+  background:var(--fill);color:var(--green)
+}
+#frame-render.running:before { content:"";width:9px;height:9px;background:currentColor;border-radius:2px }
+#frame-status { color:var(--muted);font-size:14px;text-align:right;margin-top:8px }
+#frame-status:empty {display:none}
+#frame-status:not(:empty) { line-height:1.5 }
+#quality { color:var(--green) }
+@media(max-width:760px){
+  #picture .capture-actions { gap:4px }
+  #picture .capture-actions>* { padding-inline:10px;font-size:14px }
+  #picture[data-view=quick] figcaption { flex-wrap:wrap;justify-content:center }
+  #picture[data-view=quick] .picture-image { height:min(62dvh,640px) }
+  #frame-status { text-align:center }
+  #frame-render { padding-inline:12px }
+  #quality { max-width:31vw }
+  #camera-detail { display:none }
+}

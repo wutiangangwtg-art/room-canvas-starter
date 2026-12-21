@@ -13,7 +13,9 @@ flowchart LR
   E --> J[内置样板 JPG]
   E --> K[样板类型、昼夜、三色]
   K --> L[可选的本机 Cycles 渲染]
-  L --> M[样板 PNG]
+  G --> N[当前机位、模型与材质]
+  N --> L
+  L --> M[精渲 PNG]
 ```
 
 ## 模块边界
@@ -27,13 +29,19 @@ flowchart LR
 | `src/library.js`、`src/catalog.js` | 独立的通用材质表、适用表面、搜索、项目合并与导出 |
 | `src/pattern.js`、`textures/` | 本机生成的示意纹理与固定清单中的十张公共贴图 |
 | `src/plan.js` | 从房间坐标绘制 SVG、尺寸和可操作的房名 |
+| `src/openings.js` | 对齐平面与三维的门窗位置，连接敞开的空间 |
+| `src/fixtures.js`、`src/bath.js` | 按房间尺寸放置厨卫、玄关和阳台设施 |
 | `src/scene.js` | 构造墙体与地面，驱动投影、相机、照明、线路和快照 |
+| `src/progressive.js` | 按硬件和连续帧耗时分配像素预算，叠加静止采样 |
 | `src/furnish.js` | 根据用途生成可缩放的家具组合，木饰面来自所属房间 |
 | `src/lounge.js`、`src/accents.js` | 织物沙发、茶几、灯具与植物，随房间可用范围缩放 |
 | `src/interior.js`、`src/window.js` | 实景示意陈设、侧窗、纱帘和程序化远景，独立于平面几何与走线记录 |
-| `src/lighting.js` | 侧光、灯带与共享深度纹理，静止后用屏幕空间采样加强接触阴影 |
+| `src/lighting.js` | 按主窗位置估算侧光和明暗衰减，静止后加强接触阴影 |
+| `src/optics.js` | 卫浴镜面和金属反射，缺少浮点颜色缓冲支持时使用普通材质 |
 | `src/surfaces.js` | 管理材质缓存、程序化纹理、本地图像和换色过渡 |
-| `src/studio.js` | 管理取景窗口、内置样片与房间配色。缓存两张结果，关闭窗口时释放 |
+| `src/studio.js` | 管理实时与精渲对照、样板配色和取消操作，关闭时释放结果 |
+| `src/frame.js`、`scripts/frame.mjs` | 导出并校验当前镜头、可见空间、网格、材质和贴图 |
+| `studio/frame.py` | 按相机投影重建室内场景与照明，优先使用可用的 GPU，失败后尝试 CPU |
 | `scripts/studio.mjs` | 检查请求与本机渲染器，管理后台进程、临时文件与 PNG 输出 |
 | `studio/render.py` | 固定构图、材质、照明、相机及 Cycles 出图 |
 | `studio/kitchen.py`、`studio/vanity.py`、`studio/lounge.py` | 厨房、盥洗台、客厅三套独立场景 |
@@ -43,13 +51,14 @@ flowchart LR
 
 ## 场景状态
 
-`createScene(host, project, { onRoom, onError })` 返回 `update`、`snapshot`、`dispose`。首帧先调用 `update`，随后传入变化的状态。房间和线路均用稳定 ID，空值表示全屋或没有线路选择。
+`createScene(host, project, { onRoom, onError })` 返回 `update`、`pause`、`snapshot`、`frameSource`、`dispose`。首帧先调用 `update`，随后传入变化的状态。房间和线路均用稳定 ID，空值表示全屋或没有线路选择。
 
 ```js
 scene.update({
   mode: 'real',
   room: null,
   lighting: 'day',
+  quality: 'auto',
   finishes: Object.fromEntries(project.rooms.map(r => [r.id, r.finishes])),
   route: null,
   reduced: false
@@ -58,11 +67,14 @@ scene.update({
 
 用户进入房间时，镜头从全屋正交视角过渡到透视视角。平面单独用 SVG 绘制。选中线路后回到全屋灰模。试配方案共用相机，独立保存每个房间的材质选择。图片异步加载完成后核对当前选项，避免迟到的结果覆盖后一次选择。
 
-## 精细样板
+实景室内支持 `auto`、`eco`、`standard`、`high`。移动时降低像素预算，静止后按档位累积 3、7 或 13 次采样。新操作清空旧采样，平面视图暂停三维绘制。
 
-`GET /api/studio` 查询渲染状态。[启用本机渲染](STUDIO.md#用自己的配色出图)后，`POST /api/studio` 提交任务。开发环境可指定带 `bpy` 的 `ROOM_CANVAS_PYTHON`，优先于 `BLENDER_BIN`。两者均须指向可信程序。
+## 本机精渲
 
-仅接受同源请求，要求 `X-Room-Render: 1`。JSON 上限 1024 字节，只接受五个字符串字段。
+`GET /api/studio` 查询[本机渲染](STUDIO.md#精渲当前机位)是否启用。开发环境可指定带 `bpy` 的 `ROOM_CANVAS_PYTHON`，优先于 `BLENDER_BIN`。两者均须指向可信程序。渲染任务仅接受同源请求，要求 `X-Room-Render: 1`。
+
+- `POST /api/frame` 用当前机位出图。`snapshot()` 后调用 `frameSource()` 固定相机，用户选择精渲时才执行返回的导出函数。贴图长边不超过 1024 像素，JSON 上限 48 MiB。
+- `POST /api/studio` 渲染固定样板。JSON 上限 1024 字节，只接受下列五个字符串字段。
 
 | 字段 | 取值 |
 | --- | --- |
@@ -74,7 +86,7 @@ scene.update({
 
 ## 扩展接口
 
-- **异形空间**　为[数据协议](DATA.md)补充轮廓、开口和墙段，同步更新平面、三维拾取和相机边界。
+- **异形空间**　为[数据协议](DATA.md)补充多边形轮廓，同步更新平面、三维拾取和相机边界。
 - **定制家具**　以房间局部坐标和米制单位载入模型，分开记录变换矩阵与材质槽。
-- **整屋离线渲染**　相机、几何和光照需独立传输，保持现有样板接口的五字段限制。
+- **全屋鸟瞰精渲**　需补充正交相机投影和剖切逻辑。
 - **设备和管线**　用独立 ID 关联端点、控制关系和图纸。查看器只读，不下发控制指令。
