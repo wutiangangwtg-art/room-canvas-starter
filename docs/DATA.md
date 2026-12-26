@@ -62,7 +62,7 @@ private/
 | --- | --- | --- |
 | 项目 | `version` 固定为数字 1，`title`、`rooms`、`materials`、`routes` | 无 |
 | 房间 | `id`、`name`、`kind`、`x`、`z`、`width`、`depth`、`height`、`finishes` | `drawing`、`openings` |
-| 材质 | `id`、`name`、`surface`、`color` | `texture`、`pattern` |
+| 材质 | `id`、`name`、`surface`、`color` | `texture`、`pattern`、`swatch`、`brand`、`code`、`roughness`、`repeat` |
 | 线路 | `id`、`name`、`kind`、`room`、`detail`、`points` | 无 |
 
 - 各类 ID 在对应列表内唯一，由英文字母开头，后接英数字、短横线或下划线，最多 48 个字符。避免使用对象原型中的名称。项目标题、显示名称和线路说明分别最多 100、80、300 个字符。未知字段会被拒绝。
@@ -72,6 +72,13 @@ private/
 - 允许 0 至 512 条线路。`kind` 可选 `water`、`power`、`light`、`network`。`room` 为所属房间 ID。`points` 含 2 至 256 个 `[x,y,z]` 顶点，相邻点不得重复。每个顶点都要位于某个房间内或边界上，至少一个在所属房间。检查顶点不代表两点间一定连通。
 - `texture` 和 `drawing` 只写 `assets` 内的单个文件名。主文件名用 1 至 96 个英数字、短横线或下划线，以英数字开头，避开系统保留名。支持 PNG、JPG、JPEG、WebP，图纸也支持 PDF。不使用远程 URL、子目录或符号链接。单个素材最大 32 MiB，项目 JSON 最大 4 MiB。
 
+## 部件与样板
+
+- 房间的 `finishes` 可以按部件覆盖选材。可用键为 `desk` 桌面、`drawer` 抽屉柜、`back` 背板、`base` 地柜、`upper` 吊柜、`counter` 台面、`fabric` 织物。可跨分类引用材质，实际部件取决于房间和门窗。删除覆盖项恢复联动。
+- `brand` 和 `code` 各限 48 字。粗糙度 `roughness` 为 0.05 至 1。`repeat` 填横纵两个重复系数，范围 0.1 至 10。600 × 1200 mm 的纹理可填 `[1.6667, 0.8333]`。异形家具按模型 UV 展开。
+- 「添加样板」会把照片缩成 JPEG 存入 `swatch`，含数据前缀最多 320000 字符，不能与 `texture` 并用。导出方案包含用到的新增样板。超过项目容量时，改用外部 `assets` 文件。
+- 以上均为可选扩展，旧版 v1 数据可直接打开。浏览器补录的单点、附件、施工记录和铺贴用[档案备份](RECORDS.md#备份)保存，与 `routes` 分开。
+
 ## 从图纸开始
 
 - 毫米除以 1000 换算成米。若图纸纵轴向上，反转纵向坐标。先用 `empty` 核对尺寸。
@@ -80,6 +87,6 @@ private/
 
 ## 内置材质与个人资料
 
-查看器自动合并 `src/library.js` 的公共材质。不同表面可共用同一花色，各自使用独立 ID。导出保留原项目材质，只追加当前方案用到的公共材质。超过 256 款时先备份，再清理未引用的条目。
+查看器自动合并 `src/library.js` 的公共材质。不同表面可共用同一花色，各自使用独立 ID。导出保留原项目材质，只追加当前方案用到的公共材质和自建样板。超过 256 款时先备份，再清理未引用的条目。
 
 保留查看器的 `textures/` 目录。个人资料仅放入 `private/`，恢复方案见[保存与恢复](START.md#保存与恢复)。

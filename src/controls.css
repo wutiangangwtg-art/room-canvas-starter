@@ -1,0 +1,48 @@
+header{z-index:4}
+#extras,#local-tools,#stick{position:absolute;z-index:3;background:#fffffff5;box-shadow:0 4px 22px #17201a20;border:1px solid #142e2010;backdrop-filter:blur(12px);border-radius:13px;padding:5px}
+#extras{right:0;top:calc(50% + 21px);width:165px;display:grid;gap:2px}
+#extras button{justify-content:start;padding:8px 13px;font-size:14px}
+#extras button:nth-child(4){border-top:1px solid var(--rule)}
+#local-tools{left:16px;bottom:16px;display:flex;gap:4px;font-size:14px}
+#stick{border-radius:50%;bottom:80px;left:26px;width:92px;height:92px;display:grid;place-items:center;background:#f5f6f291;touch-action:none;cursor:grab}
+#stick i{border-radius:50%;display:block;width:39px;height:39px;background:var(--green);box-shadow:0 2px 7px #244d3738}
+#status{pointer-events:none;z-index:4}
+#status:empty{display:none}
+#hint{font-size:12px}
+#sun{padding-inline:9px}
+#panel .part-picker{margin:0 0 9px;color:var(--green);background:var(--tint);border-color:transparent}
+#panel .add-sample{color:var(--green);background:var(--fill);margin:0 0 10px;width:100%}
+#panel .part-reset{font-size:14px}
+.control-row{display:flex;gap:5px;flex-wrap:wrap}
+.control-row button,.solar-controls button{font-size:14px;padding:8px 11px;background:var(--fill)}
+.control-row button[aria-pressed=true],.solar-controls button[aria-pressed=true]{background:var(--green);color:white}
+.measure,.sample-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.measure>button{grid-column:1/-1;color:var(--green);background:var(--fill)}
+.measure label,.solar-controls label,.new-sample label{display:grid;gap:4px;font-size:14px;min-width:0}
+.solar-controls{display:grid;gap:18px}
+.solar-controls output{font-weight:590;font-size:18px;font-variant-numeric:tabular-nums}
+.solar-controls .control-row button{flex:1;padding-inline:6px}
+.measure input,.solar-controls input,.new-sample input{font:inherit;padding:7px;border:1px solid #cbd3ce;border-radius:7px;min-width:0;width:100%;height:40px;color:inherit;accent-color:var(--green);background:white}
+.new-sample{width:min(420px,94vw);padding:23px;border-radius:16px;color:inherit;border:0}
+.new-sample form{display:grid;gap:10px}
+.new-sample .sample-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.new-sample p:not(:empty){font-size:14px;color:#9f3d25}
+.new-sample .primary{margin-top:0}
+@media(max-width:1200px){#hint{display:none}}
+@media(min-width:761px) and (max-width:980px){main{padding-inline:15px}.identity{max-width:19%}.tabs button,.tools button{padding-inline:7px}header{gap:8px}}
+@media(max-width:760px){
+  #panel .part-picker{margin:0;grid-column:1/-1}
+  .tools button#more svg,#sun svg{display:block}
+  #extras{top:50px}
+  #local-tools{left:8px;bottom:8px;padding:3px}
+  #local-tools button{padding-inline:11px}
+  #stick{bottom:62px;left:12px}
+  .tabs button{padding-inline:8px}
+  .identity{flex:1;max-width:40%}
+  #sun{padding:5px}
+  .left{justify-content:flex-start}
+  footer .right{gap:4px}
+  .controls input,.new-sample input,.measure input{font-size:16px}
+}
+@media(max-width:475px){.tools svg{display:none}.tools button{padding-inline:5px}#more{width:28px}.left,.right{flex-basis:100%}footer .left{justify-content:space-between}#local-tools button{min-height:32px}#source{max-width:34vw}}
+@media(max-width:375px){.tabs button{font-size:13px;padding-inline:6px}#rooms{max-width:50%}}

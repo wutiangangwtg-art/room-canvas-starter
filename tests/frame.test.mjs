@@ -86,7 +86,7 @@ test('只输出相应时段的窗景与实际灯具，保留镜面、纱帘、�
   }
 })
 
-test('三档输出保留竖屏构图，拒绝全屋视角和未稳定的日夜切换', () => {
+test('三档输出保留竖屏构图，拒绝无标记的正交视角和未稳定的日夜切换', () => {
   const input = setup()
   input.width = 600
   input.height = 1200
@@ -100,4 +100,23 @@ test('三档输出保留竖屏构图，拒绝全屋视角和未稳定的日夜�
     { quality: 'other' }, { height: 0 }]) {
     assert.throws(() => captureFrame({ ...input, ...patch }), /画面稳定/)
   }
+})
+
+test('全屋取景保留正交投影、日照方向及关灯状态，禁止互换相机类型', () => {
+  const input = setup()
+  input.active.root.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()))
+  input.camera = new THREE.OrthographicCamera(-6, 6, 4, -4, .1, 100)
+  input.camera.position.set(6, 10, 8)
+  input.camera.lookAt(4, 0, 3)
+  assert.throws(() => captureFrame(input))
+  const key = [.31, .72, -.54]
+  const data = JSON.parse(JSON.stringify(captureFrame({ ...input, overview:true, lamps:false, key })))
+  const { scene } = validateFrame(data)
+  assert.equal(scene.overview, true)
+  assert.equal(scene.lamps, false)
+  assert.deepEqual(scene.key, key)
+  assert.deepEqual(scene.proj, input.camera.projectionMatrix.toArray().map(n => n + 0))
+  assert.throws(() => validateFrame({ ...data, overview:false }))
+  assert.throws(() => validateFrame({ ...data, lamps:'on' }))
+  assert.throws(() => validateFrame({ ...data, proj:setup().camera.projectionMatrix.toArray() }))
 })

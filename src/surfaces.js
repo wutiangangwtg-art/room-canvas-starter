@@ -46,9 +46,10 @@ export function createSurfaces(materials, redraw, report) {
       const ctx = paper(256)
       ctx.drawImage(mat.map.image, 0, 0, 256, 256)
       const mixed = tiled(ctx.canvas)
+      mixed.repeat.copy(mat.map.repeat)
       mixed.generateMipmaps = false
       mixed.minFilter = THREE.LinearFilter
-      blends.set(mat, { ctx, mixed, from: mat.map.image, texture, start: performance.now() })
+      blends.set(mat, { ctx, mixed, from: mat.map.image, repeat: mat.map.repeat.clone(), texture, start: performance.now() })
       mat.map = mixed
     } else {
       mat.map = texture
@@ -67,26 +68,34 @@ export function createSurfaces(materials, redraw, report) {
     bindings.set(mat, token)
     const timber = item.surface === 'wood'
     const pattern = timber && item.pattern === 'oak' ? 'veneer' : item.pattern
-    mat.userData.tile.value = !item.texture && item.pattern === 'travertine' ? 1 : 0
-    mat.roughness = mat.userData.tile.value ? .51 : roughness[item.surface]
-    if (!cache.has(id)) cache.set(id, tiled(drawPattern({ ...item, pattern })))
-    const fallback = cache.get(id)
+    mat.userData.tile.value = !mat.userData.part && !item.texture && item.pattern === 'travertine' ? 1 : 0
+    mat.roughness = item.roughness ?? (mat.userData.part === 'fabric' ? .93 : mat.userData.tile.value ? .51 : roughness[item.surface])
+    // Background wall and floor UVs span 1.8 m and 2 m. Board UVs are in metres.
+    const scale = item.repeat ? ({ floor: 2, wall: 1.8 }[mat.userData.surface] ?? 1) : 1
+    const slot = id + ':' + scale
+    const prepare = image => {
+      const map = tiled(image)
+      if (item.repeat) map.repeat.set(...item.repeat).multiplyScalar(scale)
+      return map
+    }
+    if (!cache.has(slot)) cache.set(slot, prepare(drawPattern({ ...item, pattern })))
+    const fallback = cache.get(slot)
     const url = imageUrl(item)
-    if (!url || assets.has(id)) {
-      replace(mat, assets.get(id) || fallback, animate)
+    if (!url || assets.has(slot)) {
+      replace(mat, assets.get(slot) || fallback, animate)
       return
     }
     if (!mat.map) replace(mat, fallback, false)
-    if (!pending.has(id)) {
+    if (!pending.has(slot)) {
       const loading = new THREE.ImageLoader().loadAsync(url).then(image => {
         if (disposed) return null
-        const map = tiled(image)
-        assets.set(id, map)
+        const map = prepare(image)
+        assets.set(slot, map)
         return map
-      }).catch(() => null).finally(() => pending.delete(id))
-      pending.set(id, { loading, reported: false })
+      }).catch(() => null).finally(() => pending.delete(slot))
+      pending.set(slot, { loading, reported: false })
     }
-    const request = pending.get(id)
+    const request = pending.get(slot)
     token.loading = true
     request.loading.then(map => {
       if (disposed || bindings.get(mat) !== token) return
@@ -112,6 +121,7 @@ export function createSurfaces(materials, redraw, report) {
       ctx.globalAlpha = 1
       ctx.drawImage(from, 0, 0, 256, 256)
       ctx.globalAlpha = p * p * (3 - 2 * p)
+      mixed.repeat.lerpVectors(blend.repeat, texture.repeat, ctx.globalAlpha)
       ctx.drawImage(texture.image, 0, 0, 256, 256)
       mixed.needsUpdate = true
     }
@@ -131,6 +141,7 @@ export function createSurfaces(materials, redraw, report) {
     blends.clear()
   }
 
-  return { create, select, advance, dispose,
+  return { create, select, advance, dispose, register: item => library.set(item.id, item),
+    ready: () => Promise.all([...pending.values()].map(entry => entry.loading)),
     loading: mat => !!bindings.get(mat)?.loading }
 }

@@ -7,6 +7,9 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/src/style.css">
   <link rel="stylesheet" href="/src/start.css">
+  <link rel="stylesheet" href="/src/controls.css">
+  <link rel="stylesheet" href="/src/photos.css">
+  <link rel="stylesheet" href="/src/records.css">
   <script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/addons/"}}</script>
   <script type="module" src="/src/main.js"></script>
 </head>
@@ -28,12 +31,26 @@
         <button id="materials"><svg viewBox="0 0 24 24"><path d="M4 3h13v6H4zM17 6h4v7H11v3m-1 0h2v5h-2z"/></svg>换材</button>
         <button id="lines"><svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h10a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 0 0 7h10"/></svg>水电</button>
         <button id="snapshot"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>取景<span id="camera-detail" hidden>精渲</span></span></button>
+        <button id="more" class="square" aria-label="更多工具" title="更多工具" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 12h.7m7 0h.7m7 0h.7" style="stroke-width:3.4"/></svg></button>
+      </div>
+      <div id="extras" hidden>
+        <button id="files">图纸与记录</button>
+        <button id="paving">铺贴核对</button>
+        <button id="history">出图记录</button>
+        <button id="soft">隐藏软装</button>
+        <button id="reset-view">重置视角</button>
+        <button id="reduce">减少动效</button>
       </div>
     </header>
     <section class="work">
       <div class="stage">
         <div id="view"></div>
         <div id="plan" hidden></div>
+        <div id="local-tools" hidden>
+          <button id="cabinet">门柜</button>
+          <button id="walk" title="WASD 或拖动摇杆">漫游</button>
+        </div>
+        <div id="stick" aria-label="漫游摇杆" hidden><i></i></div>
         <p id="status" role="status">正在加载空间…</p>
       </div>
       <aside aria-label="查看工具" inert>
@@ -52,10 +69,11 @@
           <option value="standard">均衡</option><option value="high">精致</option>
         </select>
         <button id="guide" hidden>用我的户型</button>
-        <button id="reduce" title="跟随系统或手动减少动态效果">减少动效</button>
+
       </div>
       <span id="hint"></span>
       <div class="right">
+        <button id="sun" title="日照与灯光" aria-label="日照与灯光"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg></button>
         <div id="time" class="tabs" role="group" aria-label="光照">
           <button data-light="day">白天</button><button data-light="night">夜晚</button>
         </div>
@@ -65,6 +83,7 @@
       </div>
     </footer>
   </main>
+  <section id="records" hidden></section>
   <dialog id="picture" aria-label="取景预览">
     <div class="picture-head">
       <h2>取景</h2>

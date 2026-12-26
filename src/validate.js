@@ -1,3 +1,4 @@
+import { parts } from './workspace.js'
 import { patterns } from './catalog.js'
 
 // 所有坐标均为米。房间从 (x, 0, z) 向坐标正方向延伸，共用边界不算重叠。
@@ -95,12 +96,20 @@ export function validateProject(value) {
   text(value.title, 'title', 100)
 
   const materials = group(value.materials, 'materials', 3, 256,
-    ['surface', 'color'], ['pattern', 'texture'], (item, at) => {
+    ['surface', 'color'], ['pattern', 'texture', 'swatch', 'roughness', 'repeat', 'brand', 'code'], (item, at) => {
       choice(item.surface, at + '.surface', surfaces)
       if (typeof item.color !== 'string' || !/^#[a-f0-9]{6}$/i.test(item.color)) {
         fail(at + '.color', '应为六位十六进制颜色 #rrggbb')
       }
       if (Object.hasOwn(item, 'pattern')) choice(item.pattern, at + '.pattern', patterns)
+      if (Object.hasOwn(item, 'swatch') && (item.texture || typeof item.swatch !== 'string' ||
+          item.swatch.length > 320000 || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(item.swatch))) fail(at, '样板须为本地 JPEG 缩略图')
+      if (Object.hasOwn(item, 'roughness')) range(item.roughness, at + '.roughness', .05, 1)
+      if (Object.hasOwn(item, 'repeat')) {
+        list(item.repeat, at + '.repeat', 2, 2)
+        item.repeat.forEach(n => range(n, at + '.repeat', .1, 10))
+      }
+      for (const key of ['brand','code']) if (Object.hasOwn(item, key)) text(item[key], at + '.' + key, 48)
       if (Object.hasOwn(item, 'texture')) file(item.texture, at + '.texture', false)
     })
 
@@ -132,7 +141,10 @@ export function validateProject(value) {
           seen.push(gap)
         }
       }
-      fields(room.finishes, at + '.finishes', surfaces)
+      fields(room.finishes, at + '.finishes', surfaces, parts)
+      for (const part of parts) if (Object.hasOwn(room.finishes, part) && !materials.has(room.finishes[part])) {
+        fail(at + '.finishes.' + part, '未找到部件材质')
+      }
       for (const surface of surfaces) {
         const material = materials.get(room.finishes[surface])
         const field = at + '.finishes.' + surface

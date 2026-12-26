@@ -127,13 +127,16 @@ function finish(m, maps) {
 
 export function validateFrame(data) {
   fields(data, ['light', 'quality', 'width', 'height', 'camera', 'proj', 'key', 'rooms',
-    'objects', 'geometries', 'materials', 'textures'])
+    'objects', 'geometries', 'materials', 'textures'], ['overview','lamps'])
+  for (const k of ['overview','lamps']) if (k in data) check(typeof data[k] === 'boolean')
   const { textures, ...scene } = data
   const { width, height, camera, proj, key, rooms, objects, geometries, materials } = scene
   check(['day', 'night'].includes(scene.light) && ['eco', 'standard', 'high'].includes(scene.quality))
   check(integer(width, 4, 1920) && integer(height, 4, 1920))
   check(affine(camera) && vector(key, 3, 8) && vector(proj, 16, 10000))
-  check(proj[0] > 0 && range(proj[5], .05, 100) && proj[10] <= -1 &&
+  if (scene.overview) check(proj[0] > 0 && range(proj[5], .00001, 100) && proj[10] < 0 &&
+    proj[11] === 0 && proj[15] === 1 && proj[12] === 0 && proj[13] === 0)
+  else check(proj[0] > 0 && range(proj[5], .05, 100) && proj[10] <= -1 &&
     proj[11] === -1 && proj[14] < 0 && proj[15] === 0)
   // Blender compensates for rounding when the viewer scales the image.
   // Keep this correction small even for narrow or portrait viewports.

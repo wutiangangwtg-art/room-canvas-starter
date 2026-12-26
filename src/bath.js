@@ -1,3 +1,4 @@
+import { drawers } from './cabinet.js'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -33,7 +34,7 @@ function shell(sections) {
   return g
 }
 
-export function bathFixtures(group, room, wood) {
+export function bathFixtures(group, room, wood, parts = {}) {
   const wallMounted = new THREE.Group()
   group.add(wallMounted)
   const finish = (color, roughness, metalness = 0) =>
@@ -41,7 +42,6 @@ export function bathFixtures(group, room, wood) {
   const china = finish(0xf8f6ef, .19)
   const nickel = finish(0xbbafa1, .23, .5)
   const graphite = finish(0x403b36, .33, .43)
-  const recess = finish(0x3b312a, .78)
   const place = (parent, material, geom, x, y, z) => {
     const mesh = new THREE.Mesh(geom, material)
     mesh.position.set(x, y, z)
@@ -62,9 +62,7 @@ export function bathFixtures(group, room, wood) {
   }
 
   // Floating drawers and a one-piece cast basin with a sloping floor.
-  box(group, wood, .5, .512, .29, .805, .478, .468)
-  box(group, recess, .5, .516, .526, .799, .481, .008)
-  for (const y of [.391, .637]) box(group, wood, .5, y, .54, .805, .235, .021)
+  drawers(group, parts.drawer ?? wood, .5, .54, .805, .466, [.389, .628], .228)
   place(group, china, shell([
     [.748, .812, .504, .01], [.753, .83, .52, .012],
     [.863, .83, .52, .012], [.87, .828, .518, .012], [.873, .819, .51, .012],
@@ -84,12 +82,16 @@ export function bathFixtures(group, room, wood) {
   cyl(group, nickel, .5, 1.002, .275, .011, .023)
   cyl(group, graphite, .5, .989, .275, .009, .004)
   const amber = finish(0x71412a, .18)
-  cyl(group, amber, .852, .932, .176, .035, .118)
-  cyl(group, graphite, .852, .999, .176, .018, .02)
-  cyl(group, graphite, .852, 1.017, .176, .006, .018)
-  box(group, graphite, .834, 1.027, .176, .057, .007, .017)
+  const dispenser = new THREE.Group()
+  dispenser.userData.soft = true
+  group.add(dispenser)
+  cyl(dispenser, amber, .852, .932, .176, .035, .118)
+  cyl(dispenser, graphite, .852, .999, .176, .018, .02)
+  cyl(dispenser, graphite, .852, 1.017, .176, .006, .018)
+  box(dispenser, graphite, .834, 1.027, .176, .057, .007, .017)
 
   const glow = new THREE.MeshBasicMaterial({ color: 0xffe0ae })
+  glow.userData.strip = true
   box(wallMounted, glow, .5, 1.55, .085, .81, 1.059, .014).userData.noCast = true
   box(wallMounted, graphite, .5, 1.55, .103, .80, 1.05, .022)
   const mirror = place(wallMounted, finish(0xbab7b0, .19, .2),

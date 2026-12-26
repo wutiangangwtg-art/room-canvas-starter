@@ -82,10 +82,10 @@ export function interior(data, t, wood) {
     const frameH = frameW * 0.685
     const x = w * 0.48
     const y = h * 0.628
-    box(bronze, x, y, t + 0.027, frameW, frameH, 0.044)
-    box(white, x, y, t + 0.05, frameW - 0.029, frameH - 0.029, 0.004)
+    box(bronze, x, y, t + 0.027, frameW, frameH, 0.044).userData.soft = true
+    box(white, x, y, t + 0.05, frameW - 0.029, frameH - 0.029, 0.004).userData.soft = true
     const m = new THREE.MeshStandardMaterial({ map: landscape(), roughness: 0.97 })
-    box(m, x, y, t + 0.053, 0.826 * frameW, 0.514 * frameW, 0.003)
+    box(m, x, y, t + 0.053, 0.826 * frameW, 0.514 * frameW, 0.003).userData.soft = true
   }
   if (data.kind === 'lounge' && !data.openings?.some(o => o.side === 'right')) {
     // Flush timber doors flank an open, backlit display niche.
@@ -119,8 +119,8 @@ export function interior(data, t, wood) {
     bowl.position.set(face - 0.08, 1.195, mid + 0.1)
     group.add(bowl)
   }
-  return { group, update(day) {
+  return { group, update(day, lamps = true) {
     shade(day)
-    strip.color.setRGB(1, 0.73 + 0.15 * day, 0.43 + 0.31 * day)
+    strip.color.setRGB(1, 0.73 + 0.15 * day, 0.43 + 0.31 * day).multiplyScalar(lamps ? 1 : .027)
   } }
 }

@@ -1,3 +1,6 @@
+import { cabinetParts, applyCabinet } from './cabinet.js'
+import { paths, solar, walkInput } from './walk.js'
+import { follow } from './workspace.js'
 import { indoorOptics } from './optics.js'
 import { captureFrame } from './frame.js'
 import { adaptiveQuality, accumulation, pixelRatio, sampleOffset } from './progressive.js'
@@ -23,6 +26,13 @@ function buildRoom(data, surfaces, palette, contact, windows) {
   const trim = plain(0xf7f3eb)
   const materials = Object.fromEntries(axes.map(key => [key, surfaces.create(key)]))
 
+  const boards = {}
+  for (const part of Object.keys(cabinetParts(data))) {
+    const mat = surfaces.create('wood')
+    mat.userData.part = part
+    materials[part] = boards[part] = mat
+  }
+  const doors = []
   function place(parent, geometry, material, x, y, z) {
     const mesh = new THREE.Mesh(geometry, material)
     mesh.position.set(x, y, z)
@@ -91,9 +101,15 @@ function buildRoom(data, surfaces, palette, contact, windows) {
       if (kind === 'door') {
         const top = Math.min(2.16, h * .88)
         strip(details, materials.wall, start, end, (h + top) / 2, h - top)
-        strip(details, frame, start, end, top / 2, top)
-        strip(details, materials.wood, start + .022, end - .022, top / 2, top - .04, .018, t)
-        strip(details, frame, end - width * .24, end - width * .09, top * .45, .023, .045, t + .028)
+        const leaf = new THREE.Group()
+        const origin = vertical ? [at, 0, start] : [start, 0, at]
+        details.add(leaf)
+        doors.push({ leaf, vertical, x: origin[0] + data.x, z: origin[2] + data.z, width, inside: inward })
+        strip(leaf, frame, start, end, top / 2, top)
+        strip(leaf, materials.wood, start + .022, end - .022, top / 2, top - .04, .018, t)
+        strip(leaf, frame, end - width * .24, end - width * .09, top * .45, .023, .045, t + .028)
+        leaf.position.set(...origin)
+        for (const child of leaf.children) child.position.sub(leaf.position)
       } else if (data.kind === 'balcony' && side === 'left') {
         strip(details, materials.wall, start, end, h / 2, h)
         shadeBalcony = addWindow(details, data, t)
@@ -132,13 +148,14 @@ function buildRoom(data, surfaces, palette, contact, windows) {
   }
   const furniture = new THREE.Group()
   root.add(furniture)
-  const setup = furnish(furniture, data, materials.wood)
-  const wallMounted = addFixtures(furniture, data, materials.wood)
+  const setup = furnish(furniture, data, materials.wood, boards)
+  const wallMounted = addFixtures(furniture, data, materials.wood, boards)
   const fittings = interior(data, t, materials.wood)
   root.add(fittings.group)
   const adjust = roomLighting(data, root, setup?.scale ?? 0, contact, windows)
-  const meshes = []
+  const meshes = [], soft = []
   root.traverse(obj => {
+    if (obj.userData.soft) soft.push(obj)
     if (!obj.isMesh) return
     obj.castShadow = !obj.userData.noCast && obj !== ceiling && obj !== floor &&
       obj.material !== materials.wall && obj.material !== trim
@@ -153,12 +170,12 @@ function buildRoom(data, surfaces, palette, contact, windows) {
   Object.assign(marker.style, { position: 'absolute', transform: 'translate(-50%, -50%)' })
   const center = new THREE.Vector3(data.x + w / 2, 0.5, data.z + d / 2)
 
-  function section(progress, day, real) {
-    adjust(day, smoothstep(progress, 0.6, 1))
-    setup?.light(day)
-    if (setup?.detail) setup.detail.visible = real && progress > .94
+  function section(progress, day, real, softVisible, lamps) {
+    adjust(day, smoothstep(progress, 0.6, 1), softVisible, lamps)
+    setup?.light(day, lamps)
+    if (setup?.detail) setup.detail.visible = progress > .94
     fittings.group.visible = real && progress > 0.94
-    if (fittings.group.visible) fittings.update(day)
+    if (fittings.group.visible) fittings.update(day, lamps)
     details.visible = progress > .94
     if (wallMounted) wallMounted.visible = details.visible
     if (details.visible) {
@@ -175,7 +192,7 @@ function buildRoom(data, surfaces, palette, contact, windows) {
       mesh.material = grey ? (mesh === floor ? palette.slab : palette.clay) : material
     }
   }
-  return { data, key: windows.key, root, materials, meshes, marker, center, section, shade, scale: setup?.scale }
+  return { data, key: windows.key, keyBase: windows.key.clone(), furniture, doors, soft, root, materials, meshes, marker, center, section, shade, scale: setup?.scale }
 }
 
 function makeRoute(route, radius) {
@@ -224,7 +241,7 @@ function fit(rooms) {
   return { center, size, extent: Math.max(size.length(), 2) }
 }
 
-export function createScene(host, project, { onRoom = () => {}, onError = () => {} } = {}) {
+export function createScene(host, project, { onRoom = () => {}, onError = () => {}, onPick = () => {}, onWalk = () => {}, onActivity = () => {} } = {}) {
   const scene = new THREE.Scene()
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
   renderer.shadowMap.enabled = true
@@ -254,6 +271,7 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
     interrupt()
     if (!disposed && !paused && !frame) frame = requestAnimationFrame(tick)
   }
+  const map = paths(project.rooms)
   const surfaces = createSurfaces(project.materials, redraw, onError)
   const palette = { slab: plain(0xd0d5da), clay: plain(0xe4e7e8) }
   const { center, size, extent } = fit(project.rooms)
@@ -264,6 +282,13 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
   // Translucent glass, decorative washes and sheers must not occlude the depth pass.
   const transparent = rooms.flatMap(r => r.meshes.filter(([, mat]) => mat.transparent).map(([mesh]) => mesh))
   const optics = indoorOptics(renderer, rooms, contact.uniforms)
+  for (const room of rooms) {
+    for (const d of room.doors) {
+      d.opening = map.doors.find(p => p.kind === 'door' && p.vertical === d.vertical &&
+        Math.abs(p.x - d.x) < 1e-6 && Math.abs(p.z - d.z) < 1e-6 && Math.abs(p.width - d.width) < 1e-6)
+      if (d.opening) d.opening.amount = 0
+    }
+  }
   const lookup = new Map(rooms.map(room => [room.data.id, room]))
   const hits = new Map()
   for (const room of rooms) {
@@ -320,8 +345,138 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
   let camera = ortho
   let width = 1
   let height = 1
+  let walked = null
+  let lastPaint = 0
+  let layoutMotion = false
+  let customSun = null
+  const taking = () => document.querySelector('dialog[open]')
+  const allowed = () => !!active && !movement && !paused && !disposed && !taking()
+  function passage(p) {
+    if (p.kind !== 'door') return false
+    return state.doors?.[p.from + '/' + p.to] || (walked && map.nearby(p, walked.x, walked.z))
+  }
+  function doorName(p) { return p.from + '/' + p.to }
+  function openAreas() {
+    const group = new Set(areas.get(active.data.id))
+    for (const id of group) for (const p of map.doors) {
+      if (!p.amount || (id !== p.from && id !== p.to)) continue
+      for (const linked of areas.get(id === p.from ? p.to : p.from)) group.add(linked)
+    }
+    return group
+  }
+  function defaultEye(r) {
+    if (r.kind === 'entry') return { id: r.id, x:r.x+r.width/2, y:Math.min(1.14,r.height*.46), z:r.z+Math.min(.30,r.depth*.18) }
+    const offset = { work: .12, lounge: .10, bath: .105 }[r.kind] ?? .23
+    const level = { lounge: 1.04, work: 1.23, bath: 1.115 }[r.kind] ?? 1.17
+    return { id: r.id, x: r.x + r.width / 2, y: Math.min(level, r.height * .46),
+      z: r.z + r.depth - Math.min(offset, r.depth * .18) }
+  }
+  function collides(id, x, z, initial) {
+    const room = lookup.get(id)
+    return room.blocks?.some(box => {
+      const inside = (px, pz) => px >= box.min.x && px <= box.max.x && pz >= box.min.z && pz <= box.max.z
+      return inside(x, z) && !inside(initial.x, initial.z)
+    })
+  }
+  function obstacles(room) {
+    room.furniture.updateWorldMatrix(true, true)
+    room.blocks = []
+    room.furniture.traverseVisible(m => {
+      if (!m.isMesh || m.isInstancedMesh || m.material.transparent) return
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox()
+      const box = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)
+      if (box.max.y < .28 || box.min.y > 1.20 || box.max.y - box.min.y < .025 ||
+          Math.max(box.max.x - box.min.x, box.max.z - box.min.z) < .19) return
+      room.blocks.push(box.expandByScalar(.065))
+    })
+  }
+  const walk = walkInput(listen, (dx, dz) => {
+    if (!allowed()) return
+    const s = Math.sin(interior.yaw), c = Math.cos(interior.yaw)
+    const from = walked || defaultEye(active.data)
+    if (!active.blocks) obstacles(active)
+    const point = map.move(from, dx * c + dz * s, dz * c - dx * s, collides)
+    const changed = point.id !== active.data.id
+    const next = lookup.get(point.id)
+    point.y = Math.min(point.y, next.data.height * .78)
+    walked = point
+    if (changed) {
+      active = target = next
+      state.room = point.id
+      onWalk(point.id)
+    }
+    interactive()
+  }, allowed)
+  function view() {
+    return { room: target?.data.id ?? null, walked: walked && { ...walked }, interior: { ...interior }, orbit: { ...orbit } }
+  }
+  function restoreView(saved) {
+    const room = lookup.get(saved?.room) ?? null
+    if (!saved || room !== target) return
+    aim(room, true)
+    for (const [obj, src, lo, hi, z0, z1] of [[interior, saved.interior, -1.32, 1.32, .83, 2.35], [orbit, saved.orbit, .31, 1.49, .52, 3.2]]) {
+      if (src && [src.yaw, src.tilt, src.zoom].every(Number.isFinite))
+        Object.assign(obj, { yaw: src.yaw % (Math.PI * 2), tilt: clamp(src.tilt, lo, hi), zoom: clamp(src.zoom, z0, z1) })
+    }
+    const eye = saved.walked, r = room?.data
+    if (r && eye && [eye.x, eye.y, eye.z].every(Number.isFinite) && eye.x >= r.x && eye.x <= r.x+r.width &&
+        eye.z >= r.z && eye.z <= r.z + r.depth) walked = { id: r.id, x: eye.x, z: eye.z, y: clamp(eye.y,.15, r.height - .12) }
+    redraw()
+  }
+  function focus(part) {
+    if (!active || movement) return
+    const r = active.data
+    const eye = defaultEye(r)
+    const bounds = new THREE.Box3()
+    active.root.updateWorldMatrix(true, true)
+    for (const [mesh, mat] of active.meshes) {
+      if (mat.userData.part === part) bounds.expandByObject(mesh)
+    }
+    if (bounds.isEmpty()) return
+    const at = bounds.getCenter(new THREE.Vector3())
+    const vector = at.clone().sub(new THREE.Vector3(eye.x, eye.y, eye.z))
+    walked = null
+    Object.assign(interior, { yaw: Math.atan2(-vector.x, -vector.z),
+      tilt: clamp(-Math.atan2(vector.y, Math.hypot(vector.z, vector.x)) - .13, -.9, .9), zoom: 1.25 })
+    interactive()
+  }
+  function animateLayout(dt, snap) {
+    let more = false
+    function reach(current, target, rate) {
+      const step = rate * dt
+      if (snap || Math.abs(target - current) <= step) return target
+      more = true
+      return current + Math.sign(target - current) * step
+    }
+    for (const p of map.doors) if (p.kind === 'door') p.amount = reach(p.amount, passage(p) ? 1 : 0, 2.65)
+    for (const room of rooms) {
+      for (const { leaf, opening, vertical } of room.doors) if (opening) {
+        const angle = smoothstep(opening.amount, 0, 1) * Math.PI / 2
+        leaf.rotation.y = (vertical ? 1 : -1) * opening.inward * angle
+      }
+      if (!room.dirty) continue
+      const dest = state.layout?.[room.data.id] || {}
+      const now = room.pose ??= {}
+      let pending = false
+      for (const key of new Set([...Object.keys(now), ...Object.keys(dest)])) {
+        if (['width', 'height', 'depth'].includes(key)) {
+          if (key in dest) now[key] = dest[key]
+          else delete now[key]
+        } else {
+          now[key] = reach(now[key] || 0, dest[key] || 0, key === 'move' ? .38 : 1.52)
+          pending ||= now[key] !== (dest[key] || 0)
+        }
+      }
+      room.dirty = pending
+      applyCabinet(room.root, room.data, now)
+      room.blocks = null
+    }
+    return more
+  }
 
   function aim(next, instant) {
+    walk.clear()
+    if (next || instant) walked = null
     target = next
     if (instant) {
       active = next
@@ -334,38 +489,54 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
         from: travel, to, start: performance.now(), duration: 850 * Math.abs(travel - to)
       }
     }
-    if (active === next && next) Object.assign(interior, { yaw: 0, tilt: 0, zoom: .96 })
+    if (active === next && next) Object.assign(interior, { yaw: next.data.kind === 'entry' ? Math.PI : 0, tilt: 0, zoom: .96 })
   }
 
   function update(patch) {
     if (disposed) return
     const before = state
     state = { ...before, ...patch }
-    const instant = !initialized || state.reduced
+    const instant = !initialized || state.reduced || !!patch.instant
+    customSun = state.sun?.enabled ? solar(state.sun) : null
     for (const room of rooms) {
       if (!initialized || state.mode !== before.mode) room.shade(state.mode === 'model')
       const data = room.data
-      for (const key of axes) {
-        const id = state.finishes?.[data.id]?.[key] ?? data.finishes[key]
+      if (customSun) room.key.fromArray(customSun.vector)
+      else room.key.copy(room.keyBase)
+      if (!initialized || before.layout?.[data.id] !== state.layout?.[data.id]) room.dirty = true
+      if (!initialized || before.soft !== state.soft) {
+        for (const node of room.soft) node.visible = state.soft !== false
+        room.blocks = null
+      }
+      const selection = state.finishes?.[data.id] || data.finishes
+      for (const key of Object.keys(room.materials)) {
+        const id = follow(selection, key, state.defaults?.[key] ?? selection.wood)
         surfaces.select(room.materials[key], id, !instant)
       }
     }
-    const route = project.routes.find(r => r.id === state.route)
+    const route = state.record || project.routes.find(r => r.id === state.route)
+    for (const [id, layer] of routes) if (layer.userData.record !== route) {
+      scene.remove(layer)
+      layer.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose() } })
+      routes.delete(id)
+    }
     if (route && !routes.has(route.id)) {
       const layer = makeRoute(route, extent * 0.0026)
+      layer.userData.record = route
       scene.add(layer)
       routes.set(route.id, layer)
     }
     for (const [id, layer] of routes) layer.visible = id === route?.id
     const next = route ? null : lookup.get(state.room) || null
     if (!initialized || next !== target || (movement && instant)) aim(next, instant)
-    const sunlight = state.lighting === 'day' ? 1 : 0
+    const sunlight = customSun?.day ?? (state.lighting === 'day' ? 1 : 0)
     if (instant) {
       light = sunlight
       relight = null
-    } else if (before.lighting !== state.lighting) {
+    } else if (before.lighting !== state.lighting || before.sun !== state.sun) {
       relight = { from: light, to: sunlight, start: performance.now(), duration: 420 }
     }
+    if (instant) animateLayout(0, true)
     initialized = true
     redraw()
   }
@@ -389,8 +560,8 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
       const look = new THREE.Quaternion().setFromEuler(new THREE.Euler(-interior.tilt, interior.yaw, 0, 'YXZ'))
       const distance = r.depth * 0.59
       const offset = { work: .12, lounge: .10, bath: .105 }[r.kind] ?? .23
-      const level = { lounge: 1.04, work: 1.23, bath: 1.115 }[r.kind] ?? 1.17
-      const eye = new THREE.Vector3(active.center.x, Math.min(level, r.height * .46), r.z + r.depth - Math.min(offset, r.depth * .18))
+      const point = walked || defaultEye(r)
+      const eye = new THREE.Vector3(point.x, point.y, point.z)
       const focus = new THREE.Vector3(0, 0, -distance).applyQuaternion(look).add(eye)
       // Keep the top of the shower and high books visible in wide viewports.
       const showerDistance = Math.max(.5, r.depth - offset - .63)
@@ -432,6 +603,7 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
     sun.target.position.copy(center)
     if (active) sun.target.position.lerp(active.center, spot)
     direction.copy(overhead).lerp(active?.key ?? overhead, spot)
+    if (customSun) direction.fromArray(customSun.vector)
     direction.x += sample.u
     direction.z += sample.v
     sun.position.copy(sun.target.position).addScaledVector(direction, extent)
@@ -441,12 +613,14 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
     optics.update(active, light, spot, tier.name, moving)
     lamp.intensity = 0
     reading.intensity = 0
-    if (active) {
+    if (state.sun?.lamps === false && state.mode === 'real') {
+      sky.intensity *= .32 + .68 * light
+    } else if (active) {
       const room = active.data
       lamp.position.copy(active.center)
       lamp.position.y = room.height - .91
       lamp.intensity = lerp(1.14 + .13 * spot, .105 * (1 - spot), light) * blend
-      if (room.kind === 'lounge' && active.scale && state.mode === 'real') {
+      if (state.soft !== false && room.kind === 'lounge' && active.scale && state.mode === 'real') {
         const k = active.scale
         reading.position.set(room.x + room.width / 2 + 1.58 * k, 1.395 * k, room.z + .12 + .53 * k)
         reading.intensity = 1.46 * (1 - light) * blend
@@ -471,7 +645,9 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
       if (light === relight.to) relight = null
     }
     const blending = surfaces.advance(now, state.reduced || capture)
-    const moving = !capture && !!(blending || movement || relight || pointers.size || now < fastUntil)
+    layoutMotion = animateLayout(clamp((now-lastPaint)/1000, .001, .1), state.reduced || capture)
+    lastPaint = now
+    const moving = !capture && !!(layoutMotion || blending || movement || relight || pointers.size || now < fastUntil)
     const tier = quality.get(state.mode === 'real' && active ? state.quality : 'auto')
     const indoors = state.mode === 'real' && active && travel === 1
     const ratio = pixelRatio(width, height, window.devicePixelRatio,
@@ -484,11 +660,11 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
     canvas.dataset.samples = '0'
     placeCamera()
     const occupied = []
-    const inside = active && areas.get(active.data.id)
+    const inside = active && openAreas()
     for (const room of rooms) {
       const linked = inside?.has(room.data.id)
       room.root.visible = linked || travel < 0.98
-      room.section(room === active ? travel : linked ? smoothstep(travel, .92, .99) : 0, light, state.mode === 'real')
+      room.section(room === active ? travel : linked ? smoothstep(travel, .92, .99) : 0, light, state.mode === 'real', state.soft !== false, state.sun?.lamps !== false)
       let hidden = !!active || routes.has(state.route)
       if (!hidden) {
         const pos = room.center.clone().project(camera)
@@ -541,7 +717,7 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
     }
     if (moving && lastMotion && state.quality === 'auto') quality.observe(now - lastMotion)
     lastMotion = moving ? now : 0
-    if (blending || movement || relight) redraw()
+    if (layoutMotion || blending || movement || relight) redraw()
   }
 
   function tick(now) {
@@ -561,7 +737,7 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
   const ray = new THREE.Raycaster()
   const buildings = rooms.map(room => room.root)
   function pick(event) {
-    if (active || movement) return
+    if (movement) return
     const b = canvas.getBoundingClientRect()
     ray.setFromCamera(new THREE.Vector2(
       2 * (event.clientX - b.left) / b.width - 1,
@@ -573,10 +749,23 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
       if (obj.isMesh && hits.has(obj)) candidates.push(obj)
     })
     const hit = ray.intersectObjects(candidates, false)[0]
-    if (hit) onRoom(hits.get(hit.object))
+    if (!hit) return
+    const id = hits.get(hit.object)
+    if (!active) { onRoom(id); return }
+    const r = lookup.get(id)
+    let action
+    for (let obj = hit.object; obj; obj = obj.parent) {
+      const door = r.doors.find(d => d.leaf === obj)?.opening
+      if (door) return onPick({ id, door: doorName(door) })
+      action ||= obj.userData.cabinetAction
+    }
+    const original = r.meshes.find(([m]) => m === hit.object)?.[1]
+    const surface = original?.userData.part || original?.userData.surface
+    if (action || surface) onPick({ id, action, surface })
   }
 
   function interactive() {
+    onActivity()
     fastUntil = performance.now() + 120
     clearTimeout(settle)
     settle = setTimeout(redraw, 145)
@@ -600,6 +789,8 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
   }
   listen(canvas, 'pointerdown', e => {
     if (e.button !== 0 || movement) return
+    onActivity()
+    canvas.focus({ preventScroll: true })
     canvas.setPointerCapture(e.pointerId)
     interrupt()
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, movement: 0 })
@@ -658,6 +849,7 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
     paused = value
     lastMotion = 0
     if (paused) {
+      walk.clear()
       interrupt()
       history.release()
     } else redraw()
@@ -684,12 +876,14 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
 
   // Snapshot the lens now. Encode the visible meshes only on an explicit render.
   function frameSource() {
-    if (camera !== lens || state.mode !== 'real' || !active || paused) return null
-    const source = { rooms, active, camera: camera.clone(), light, width, height, quality: quality.get(state.quality).name }
+    if (state.mode !== 'real' || paused || movement) return null
+    const source = { rooms, active: active ?? rooms[0], camera: camera.clone(), light: +(light >= .42),
+      lamps: state.sun?.lamps !== false, overview: !active, key: customSun?.vector,
+      width, height, quality: quality.get(state.quality).name }
     const waiting = rooms.some(r => r.root.visible && Object.values(r.materials).some(surfaces.loading))
     return () => {
       if (waiting) throw Error('取景时贴图仍在加载，请返回房间重新取景。')
-      if (disposed || paused || source.active !== active) throw Error('请重新取景。')
+      if (disposed || paused || (source.overview ? active : source.active !== active)) throw Error('请重新取景。')
       return captureFrame(source)
     }
   }
@@ -701,6 +895,7 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
     clearTimeout(settle)
     interrupt()
     history.dispose()
+    walk.clear()
     handlers.abort()
     observer.disconnect()
     for (const room of rooms) {
@@ -730,5 +925,11 @@ export function createScene(host, project, { onRoom = () => {}, onError = () => 
     canvas.remove()
   }
 
-  return { update, snapshot, frameSource, pause, dispose }
+  return { update, snapshot, frameSource, pause, dispose, view, restoreView, focus,
+    register: surfaces.register, ready: surfaces.ready, joystick: walk.joystick,
+    reset() {
+      if (target) aim(target, true)
+      else Object.assign(orbit, { yaw: .3, tilt: .99, zoom: 1.07 })
+      interactive()
+    } }
 }

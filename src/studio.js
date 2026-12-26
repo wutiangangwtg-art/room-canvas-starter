@@ -1,3 +1,5 @@
+import { autoPicture, mountPhotos } from './photos.js'
+
 const studies = { kitchen: '厨房', vanity: '盥洗台', lounge: '客厅' }
 const surfaces = { wall: '墙面', wood: '木饰面', floor: '地面' }
 const notices = {
@@ -9,19 +11,43 @@ const notices = {
   504: '渲染超过五分钟，任务已停止。请稍后重试。'
 }
 
-// Keep all generated images scoped to this dialog. A change to the selected
-// study cancels the previous request, including while its PNG is being read.
-export function mountStudio({ rooms, plans, materials, signal, current }) {
+// Switching studies or closing the viewer cancels any in-flight local render.
+export function mountStudio({ rooms, plans, materials, signal, current, key: projectKey,
+  host, getState, captureVariant, restore, notify }) {
   const dialog = document.querySelector('#picture')
   const get = selector => dialog.querySelector(selector)
   const listen = (element, type, fn) => element.addEventListener(type, fn, { signal })
+  const toolbar = get('.picture-head .tabs')
+  function addTab(id, text) {
+    const button = document.createElement('button')
+    button.dataset.picture = id
+    button.textContent = text
+    toolbar.append(button)
+    return button
+  }
+  const pairTab = addTab('pair', '对比')
+  get('[data-picture="quick"]').after(pairTab)
+  const historyTab = addTab('history', '记录')
+  const grid = get('.picture-grid')
+  const remember = document.createElement('button')
+  remember.textContent = '存入记录'
+  get('.capture-actions').prepend(remember)
+  const autoLabel = document.createElement('label')
+  autoLabel.className = 'photo-auto'
+  const automatic = document.createElement('input')
+  automatic.type = 'checkbox'
+  autoLabel.append(automatic, '停稳后精渲')
+  get('figcaption').prepend(autoLabel)
+  const auto = autoPicture({ host, current, signal, dialog, requestImage, notify })
+  const photos = mountPhotos({ dialog, rooms, key: projectKey, signal, restore, captureVariant, requestImage, notices })
   const image = get('img'), save = get('#save'), quick = get('[data-picture="quick"]')
   const room = get('#studio-room'), scheme = get('#studio-scheme'), light = get('#studio-light')
   const run = get('#studio-render'), compare = get('#studio-compare'), status = get('#studio-status')
   const refine = get('#frame-render'), flip = get('#frame-compare'), message = get('#frame-status')
   const modes = dialog.querySelectorAll('[data-picture]')
   const choices = dialog.querySelectorAll('[data-study]')
-  const byId = new Map(materials.map(m => [m.id, m]))
+  let frozen, liveRow, renderedRow
+  const byId = id => materials.find(m => m.id === id)
   const frames = new Map()
   room.replaceChildren(...rooms.map(r => new Option(r.name, r.id)))
   let capture, view, study, showOriginal, probe, job
@@ -30,7 +56,7 @@ export function mountStudio({ rooms, plans, materials, signal, current }) {
   const key = () => [study, room.value, scheme.value, light.value].join('/')
   function values() {
     const finishes = plans[scheme.value][room.value]
-    return Object.fromEntries(Object.keys(surfaces).map(k => [k, byId.get(finishes[k]).color]))
+    return Object.fromEntries(Object.keys(surfaces).map(k => [k, byId(finishes[k])?.color || '#ded8cd']))
   }
 
   function display(url, name, label) {
@@ -52,10 +78,30 @@ export function mountStudio({ rooms, plans, materials, signal, current }) {
     for (const b of modes) b.setAttribute('aria-pressed', String(b.dataset.picture === view))
     get('#studio').hidden = view !== 'studio'
     dialog.dataset.view = view
-    const indoor = view === 'quick' && !!frame
-    refine.hidden = !indoor || !available || !!resultUrl
-    flip.hidden = !indoor || !resultUrl
-    message.hidden = !indoor
+    const inAlbum = view === 'history' || view === 'pair'
+    grid.hidden = inAlbum
+    if (inAlbum) {
+      if (photos.active() !== view) {
+        if (view === 'history') photos.history()
+        else photos.compare('light', false, !!(available && frame))
+      }
+      return
+    }
+    photos.clear()
+    const canRender = view === 'quick' && !!frame
+    autoLabel.hidden = !canRender || !frozen?.room || !available
+    automatic.disabled = !automatic.checked && !auto.capable()
+    autoLabel.title = !auto.capable() ? '低配置设备或流畅档保留实时画面' : ''
+    automatic.setAttribute('aria-description', autoLabel.title)
+    remember.hidden = view !== 'quick'
+    if (view === 'quick') {
+      const row = resultUrl && !showLive ? renderedRow : liveRow
+      remember.disabled = !!(row?.saved || row?.saving)
+      remember.textContent = row?.saving ? '保存中…' : row?.saved ? '已存入记录' : '存入记录'
+    }
+    refine.hidden = !canRender || !available || !!resultUrl
+    flip.hidden = !canRender || !resultUrl
+    message.hidden = view !== 'quick'
     if (view === 'quick') {
       const final = resultUrl && !showLive
       flip.textContent = final ? '看实时画面' : '看精渲图'
@@ -121,14 +167,15 @@ export function mountStudio({ rooms, plans, materials, signal, current }) {
       if (request.signal.aborted) return
       engineNote = info.textContent = '无法连接本机渲染器，请重新打开取景。'
     }
-    message.textContent = engineNote
+    if (frame) message.textContent = engineNote
+    photos.setEngine(!!(available && frame))
     preview()
   }
 
   function framePending(active, text = '') {
     refine.textContent = active ? '取消精渲' : '精渲当前机位'
     refine.classList.toggle('running', active)
-    message.textContent = text || engineNote || ''
+    message.textContent = text || (frame && engineNote) || ''
   }
 
   async function requestImage(url, payload, request) {
@@ -150,18 +197,21 @@ export function mountStudio({ rooms, plans, materials, signal, current }) {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       if (request.signal.aborted) return
       let payload
-      try { payload = frame() }
+      try { payload = await frame() }
       catch (error) {
         return framePending(false, error.message || '请返回房间重新取景。')
       }
+      if (request.signal.aborted) return
       framePending(true, '本机精渲中，关闭窗口将取消。')
       const blob = await requestImage('/api/frame', payload, request)
       if (request.signal.aborted || !dialog.open) return
       resultUrl = URL.createObjectURL(blob)
+      renderedRow = { state: frozen, image: blob, label: '当前机位 · 精渲' }
       showLive = false
       framePending(false)
       preview()
       flip.focus({ preventScroll: true })
+      storeCurrent(renderedRow)
     } catch (error) {
       if (!request.signal.aborted) framePending(false, notices[error] || '精渲未完成，请检查本机 Blender 后重试。')
     } finally {
@@ -198,7 +248,22 @@ export function mountStudio({ rooms, plans, materials, signal, current }) {
     }
   }
 
-  function dispose() {
+  async function storeCurrent(row) {
+    if (!row || row.saved || row.saving) return
+    row.saving = true
+    remember.disabled = true
+    remember.textContent = '保存中…'
+    const issue = await photos.remember([row])
+    row.saving = false
+    row.saved = !issue
+    if (dialog.open && view === 'quick' && row === (resultUrl && !showLive ? renderedRow : liveRow)) {
+      remember.disabled = row.saved
+      remember.textContent = row.saved ? '已存入记录' : '存入记录'
+      if (!row.saved) message.textContent = issue
+    }
+  }
+  function reset() {
+    photos.clear()
     engineNote = ''
     available = false
     stop()
@@ -209,12 +274,15 @@ export function mountStudio({ rooms, plans, materials, signal, current }) {
     frames.clear()
     image.removeAttribute('src')
     save.removeAttribute('href')
-    capture = null
+    capture = frozen = liveRow = renderedRow = null
+    showLive = false
   }
 
-  listen(document.querySelector('#snapshot'), 'click', () => {
-    if (dialog.open) return
-    dispose()
+  function open(initial) {
+    if (dialog.open || signal.aborted) return
+    reset()
+    const completed = auto.result()
+    auto.cancel()
     const state = current()
     room.value = state.room || rooms[0].id
     scheme.value = state.scheme
@@ -222,16 +290,32 @@ export function mountStudio({ rooms, plans, materials, signal, current }) {
     try {
       capture = state.snapshot?.()
       frame = state.frame?.()
-    } catch { capture = null }
+      if (capture) {
+        frozen = getState()
+        liveRow = { state: frozen, image: capture, label: '当前机位 · 实时' }
+        if (completed && frame) {
+          resultUrl = URL.createObjectURL(completed)
+          renderedRow = { state: frozen, image: completed, label: '当前机位 · 精渲' }
+        }
+      }
+    } catch { capture = frame = null }
     quick.disabled = !capture
     quick.title = capture ? '' : '请先进入三维视图'
-    view = capture ? 'quick' : 'studio'
+    pairTab.disabled = !capture || !captureVariant || (!frame && frozen?.mode !== 'real')
+    pairTab.title = pairTab.disabled ? '请先进入 3D 实景' : ''
+    view = initial || (capture ? 'quick' : 'studio')
     study = 'kitchen'
     change()
     dialog.showModal()
     dialog.scrollTop = 0
     checkEngine()
+  }
+  listen(document.querySelector('#snapshot'), 'click', () => open())
+  listen(automatic, 'change', () => {
+    auto.set(automatic.checked)
+    message.textContent = automatic.checked ? '返回房间后，停稳约 3 秒开始精渲。' : ''
   })
+  listen(remember, 'click', () => storeCurrent(resultUrl && !showLive ? renderedRow : liveRow))
   for (const b of modes) listen(b, 'click', () => {
     if (view === b.dataset.picture) return
     view = b.dataset.picture
@@ -258,7 +342,16 @@ export function mountStudio({ rooms, plans, materials, signal, current }) {
     image.hidden = save.hidden = true
   })
   listen(get('#cancel'), 'click', () => dialog.close())
-  listen(dialog, 'close', () => { if (!dialog.open) dispose() })
+  listen(dialog, 'close', () => {
+    if (!dialog.open) { reset(); auto.activity() }
+  })
   listen(window, 'pagehide', () => { if (dialog.open) dialog.close() })
+  function dispose() {
+    reset()
+    auto.dispose()
+    photos.dispose()
+    for (const control of [pairTab, historyTab, remember, autoLabel]) control.remove()
+  }
   signal.addEventListener('abort', dispose, { once: true })
+  return { activity: auto.activity, history: () => open('history'), dispose }
 }

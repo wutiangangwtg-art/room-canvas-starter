@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto'
 // Read the index, including any files added with git add --force.
 // Pin each reviewed static image. Arbitrary photographs are never publishable.
 const maps = new Map(Object.entries({
+  "docs/cover-v2.0.0.jpg": "3664b9a84729b6cdd2823d8092d7d139d9928782d4b325d1a2df95edaa65cd01",
+  "docs/light-v2.0.0.jpg": "43ccafb3e7d7648d0daeb97526dd7640da5b3b21d8a6e90a802cbec956be36e6",
   "docs/wechat-tip.png": "1d53f11c634f85b285b6454c579e35f2d1f9bc39465648943bb1645ec0bfc467",
   "docs/cover-v1.1.0.jpg": "09c197cb41184f726655bfb9f4afe89667c06f657b33acf70d5faffaf2cb2312",
   "docs/guide-v1.1.0.jpg": "fd181f65dab1751415e5bb84c860a14914821a4f67ab5ee89879e7cecfff9ee6",
@@ -28,6 +30,20 @@ const maps = new Map(Object.entries({
 }))
 const allowed = new Set([
   ...maps.keys(),
+  'docs/RECORDS.md',
+  'src/cabinet.js',
+  'src/controls.css',
+  'src/controls.js',
+  'src/photos.css',
+  'src/photos.js',
+  'src/records.css',
+  'src/records.js',
+  'src/walk.js',
+  'src/workspace.js',
+  'tests/cabinet.test.mjs',
+  'tests/photos.test.mjs',
+  'tests/records.test.mjs',
+  'tests/workspace.test.mjs',
   'CHANGELOG.md',
   'docs/stars.svg',
   'scripts/stars.mjs',

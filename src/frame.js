@@ -55,12 +55,12 @@ function geometry(g) {
   }
 }
 
-// Capture only a settled interior and rooms visible through open passages.
+// Capture a settled indoor view or a sectioned orthographic overview.
 // Share buffers between instances, while retaining each object's world pose.
-export function captureFrame({ rooms, active, camera, light, quality, width, height }) {
-  if (!active?.root.visible || !camera?.isPerspectiveCamera || ![0, 1].includes(light) ||
+export function captureFrame({ rooms, active, camera, light, quality, width, height, overview = false, lamps = true, key }) {
+  if (!active?.root.visible || !(overview ? camera?.isOrthographicCamera : camera?.isPerspectiveCamera) || ![0, 1].includes(light) ||
       !Object.hasOwn(edges, quality) || ![width, height].every(n => Number.isFinite(n) && n > 0)) {
-    throw Error('请在实景房间中等待画面稳定后再试。')
+    throw Error('请等待实景画面稳定后再试。')
   }
   const scale = edges[quality] / Math.max(width, height)
   const visible = [active, ...rooms.filter(r => r !== active && r.root.visible)]
@@ -121,8 +121,9 @@ export function captureFrame({ rooms, active, camera, light, quality, width, hei
   camera.updateWorldMatrix(true, false)
   return {
     width: Math.max(4, Math.round(width * scale)), height: Math.max(4, Math.round(height * scale)),
+    ...(overview ? { overview: true } : {}), ...(!lamps ? { lamps: false } : {}),
     light: time, quality, camera: camera.matrixWorld.toArray(), proj: camera.projectionMatrix.toArray(),
-    key: active.key.toArray(), rooms: visible.map(({ data: { kind, x, z, width, depth, height } }) =>
+    key: key ?? (overview ? [-.74, 1.28, .53] : active.key.toArray()), rooms: visible.map(({ data: { kind, x, z, width, depth, height } }) =>
       ({ kind, x, z, width, depth, height })),
     objects, materials, geometries, textures
   }

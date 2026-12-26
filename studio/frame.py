@@ -31,12 +31,17 @@ def set_view(scene, frame):
     aspect = projection[5] / projection[0]
     cam = bpy.data.cameras.new('Current frame')
     cam.sensor_fit = 'VERTICAL'
-    cam.lens = cam.sensor_height * projection[5] / 2
-    cam.shift_x = projection[8] * aspect / 2
-    cam.shift_y = projection[9] / 2
-    cam.clip_start = projection[14] / (projection[10] - 1)
-    if projection[10] < -1:
-        cam.clip_end = projection[14] / (projection[10] + 1)
+    if frame.get('overview'):
+        cam.type = 'ORTHO'
+        cam.ortho_scale = 2 / projection[5]
+        cam.clip_start, cam.clip_end = .01, 20000.
+    else:
+        cam.lens = cam.sensor_height * projection[5] / 2
+        cam.shift_x = projection[8] * aspect / 2
+        cam.shift_y = projection[9] / 2
+        cam.clip_start = projection[14] / (projection[10] - 1)
+        if projection[10] < -1:
+            cam.clip_end = projection[14] / (projection[10] + 1)
     scene.camera = put('View', cam)
     scene.camera.matrix_world = world(frame['camera'])
     render = scene.render
@@ -304,7 +309,7 @@ def build(frame, folder, day):
                 role = 'shelf'
                 if index not in shelves or shelves[index][1] > y:
                     shelves[index] = (x, y, z)
-        if p.get('emissive') and not day:
+        if p.get('emissive') and not day and frame.get('lamps',True):
             center = obj.matrix_world @ (sum((Vector(pt) for pt in obj.bound_box), Vector()) / 8)
             x, y, z = Y_UP.inverted() @ center
             for sign in (-1, 1):
@@ -313,13 +318,28 @@ def build(frame, folder, day):
         key = (item['mat'], role, index if p.get('tile') or kind == 'sky' else None)
         if key not in finishes:
             finishes[key] = material(folder, p, room, day, role)
+        if not frame.get('lamps', True) and (kind == 'lamp' or p.get('emissive')):
+            bs = finishes[key].node_tree.nodes.get('Principled BSDF')
+            if bs:
+                bs.inputs['Emission Strength'].default_value = 0.
         slot = obj.material_slots[0]
         slot.link = 'OBJECT'
         slot.material = finishes[key]
+    if frame.get('overview'):
+        # The display plinth is lit by the same side light as the open rooms.
+        bpy.ops.mesh.primitive_plane_add(size=9000, location=(0,0,-.145))
+        ground = bpy.data.materials.new('Plinth')
+        ground.diffuse_color = (.82, .79, .72, 1.)
+        bpy.context.object.data.materials.append(ground)
+        if day:
+            lamp('Sun', frame['key'], (0,0,0), 4.75, (1., .894, .782), .16)
+            return
     if day and windows:
         kind = frame['rooms'][0]['kind']
         energy, angle = {'bath': (6.5, .032), 'work': (8.2, .016)}.get(kind, (9.6, .041))
         lamp('Sun', frame['key'], (0, 0, 0), energy, (1., .864, .692), angle)
+    if not frame.get('lamps', True):
+        return
     if not day:
         for index, (x, y, z) in shelves.items():
             span = min(1.98, frame['rooms'][index]['width'] * .8)
@@ -380,6 +400,9 @@ def render(frame, folder, output):
     kind = frame['rooms'][0]['kind']
     scene.view_settings.exposure = {'work': -.55, 'bath': -.99}.get(kind, -.65) if day else (
         {'work': -.415, 'bath': -.96}.get(kind, -.45))
+    if frame.get('overview') and day:
+        bg.inputs[1].default_value = .81
+        scene.view_settings.exposure = .0
     set_view(scene, frame)
     build(frame, folder, day)
     bpy.context.view_layer.update()

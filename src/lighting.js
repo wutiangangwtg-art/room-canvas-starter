@@ -169,11 +169,12 @@ for(int s = 0; s < 2; s++){
 }
 vec3 warmth = vec3(1.,.646,.361);
 vec3 practicalRC = diffuseColor.rgb * warmth * (band*.45 + slot*.59 + pool*1.04);
-float fixture = roomLight.w;
+float fixture = max(0.,roomLight.w);
+float artificialRC = step(0.,roomLight.w);
 practicalRC += diffuseColor.rgb * vec3(1.,.58,.24) * (2.35 * vanityLight);
-vec3 nightRC = outgoingLight * vec3(.89,.836,.781) + practicalRC*mix(.11,1.03,fixture);
+vec3 nightRC = outgoingLight * vec3(.89,.836,.781) + practicalRC*mix(.11,1.03,fixture)*artificialRC;
 nightRC += diffuseColor.rgb * (vec3(.02,.025,.042)*windowRC + vec3(.04,.023,.014)*(.52+.48*bounceRC));
-litRC += practicalRC*.13*fixture + diffuseColor.rgb*vec3(.67,.39,.15)*vanityLight;
+litRC += practicalRC*.13*fixture + diffuseColor.rgb*vec3(.67,.39,.15)*vanityLight*artificialRC;
 outgoingLight = mix(outgoingLight,mix(nightRC,litRC,dayRC),inside);
 
 if (rcTile > 0.) {
@@ -228,9 +229,11 @@ export function roomLighting(data, root, scale, contact, windows) {
     const center = root.worldToLocal(pane.getWorldPosition(new THREE.Vector3()))
     mirror.set(center.x, center.y, center.z, pane.getWorldScale(new THREE.Vector3()).x)
   }
+  const strips = new Map()
   const seen = new Set()
   root.traverse(obj => {
     const m = obj.material
+    if (m?.userData.strip) strips.set(m, m.color.clone())
     if (!m?.isMeshStandardMaterial || seen.has(m)) return
     seen.add(m)
     m.onBeforeCompile = shader => {
@@ -244,7 +247,13 @@ export function roomLighting(data, root, scale, contact, windows) {
     }
     m.customProgramCacheKey = () => 'room-light-v2'
   })
-  return (day, amount) => { factor.value.x = day; factor.value.y = amount }
+  return (day, amount, softVisible, lamps = true) => {
+    for (const [m, color] of strips) m.color.copy(color).multiplyScalar(lamps ? 1 : .027)
+    factor.value.w = lamps ? +fitted : -1
+    factor.value.x = day
+    factor.value.y = amount
+    factor.value.z = softVisible && data.kind === 'lounge' ? scale : 0
+  }
 }
 
 // Use one shared depth pass for the active room. Stop it while navigating.

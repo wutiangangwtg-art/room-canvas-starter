@@ -7,6 +7,7 @@ export const patterns = ['plain', 'oak', 'stone', 'veneer', 'travertine', 'marbl
   'terrazzo', 'ribbed', 'kitkat', 'slab', 'mosaic', ...scans.keys()]
 
 export function imageUrl(item) {
+  if (item.swatch) return item.swatch
   return item.texture ? '/assets/' + encodeURIComponent(item.texture) : scans.get(item.pattern)
 }
 
@@ -35,7 +36,7 @@ export function buildCatalog(project) {
       // An existing private ID must never be silently rebound to a public swatch.
       while (palette.has(id)) {
         const old = palette.get(id)
-        if (!old.texture && old.surface === surface && old.pattern === pattern &&
+        if (!old.texture && !old.swatch && !old.repeat && !old.roughness && old.surface === surface && old.pattern === pattern &&
             old.color === color && old.name === fullName) break
         id = prefix + '-' + ++suffix
       }
@@ -47,6 +48,13 @@ export function buildCatalog(project) {
   for (const m of original.values()) {
     if (!linked.has(m.id)) entries.push({ ...m, group: '项目材质' })
   }
+  const materialsList = [...palette.values()]
+  function register(item) {
+    if (palette.has(item.id)) throw Error('样板 ID 重复。')
+    palette.set(item.id, item)
+    materialsList.push(item)
+    entries.unshift({ ...item, group: '我的样板' })
+  }
   function exportProject(finishes) {
     const rooms = project.rooms.map(r => ({ ...r, finishes: { ...finishes[r.id] } }))
     const active = new Set(rooms.flatMap(r => Object.values(r.finishes)))
@@ -54,5 +62,5 @@ export function buildCatalog(project) {
     if (materials.length > 256) throw Error('项目材质超过 256 款，请先整理未用的材质再导出。')
     return { ...project, rooms, materials }
   }
-  return { entries, materials: [...palette.values()], exportProject }
+  return { entries, materials: materialsList, register, exportProject }
 }

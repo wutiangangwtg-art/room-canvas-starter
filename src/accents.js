@@ -212,7 +212,7 @@ function addLamp(layout, random) {
   })
   const shade = linen.place(layout, x, z, { map: fabric, emissiveMap: fabric, side: THREE.DoubleSide,
     roughness: 0.97, emissive: 0xffc680, emissiveIntensity: 0.035 })
-  return day => { shade.emissiveIntensity = lerp(1.75, 0.035, clamp(day, 0, 1)) }
+  return (day, lamps = true) => { shade.emissiveIntensity = lamps ? lerp(1.75, 0.035, clamp(day, 0, 1)) : 0 }
 }
 
 export function addAccents(layout) {

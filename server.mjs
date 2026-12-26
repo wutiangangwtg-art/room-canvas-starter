@@ -68,7 +68,8 @@ export async function loadProject({ root = here, example = false } = {}) {
 
 // Serve only these modules and the current manifest's assets. Never expose a directory.
 const modules = new Map([
-  ...['main.js', 'studio.js', 'frame.js', 'progressive.js', 'scene.js', 'surfaces.js', 'furnish.js', 'plan.js', 'style.css',
+  ...['main.js', 'walk.js', 'workspace.js', 'controls.js', 'cabinet.js', 'photos.js', 'photos.css', 'records.js',
+    'records.css', 'controls.css', 'studio.js', 'frame.js', 'progressive.js', 'scene.js', 'surfaces.js', 'furnish.js', 'plan.js', 'style.css',
     'accents.js', 'fixtures.js', 'bath.js', 'openings.js', 'interior.js', 'lighting.js', 'optics.js', 'lounge.js', 'window.js',
     'catalog.js', 'library.js', 'pattern.js', 'start.js', 'start.css', 'validate.js']
     .map(name => ['/src/' + name, 'src/' + name]),

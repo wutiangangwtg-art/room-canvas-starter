@@ -54,7 +54,7 @@ export function mountGuide(onStart) {
           <option value="empty">空房间</option>
         </select></label>
       </div>
-      <p class="start-note">预览会替换当前示例，不自动保存。刷新后恢复示例。想保留搭配，请先在「换材」中导出方案。</p>
+      <p class="start-note">刷新后返回示例。要保留这个房间，请在「换材」中导出方案。</p>
       <button type="submit" class="primary">预览房间</button>
     </form>`
   document.body.append(dialog)

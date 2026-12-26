@@ -1,3 +1,4 @@
+import { board, drawers, slider } from './cabinet.js'
 import { furnishLounge } from './lounge.js'
 import { addAccents } from './accents.js'
 import * as THREE from 'three'
@@ -109,7 +110,7 @@ function studyDisplay() {
  * Add a freestanding furniture arrangement in the room's local coordinate space.
  * Keep the supplied wood material live so finish changes affect every timber part.
  */
-export function furnish(group, room, wood) {
+export function furnish(group, room, wood, parts = {}) {
   if (!Object.hasOwn(envelopes, room.kind)) return
   const [width, depth, height] = envelopes[room.kind]
   const study = room.kind === 'work'
@@ -124,9 +125,10 @@ export function furnish(group, room, wood) {
   const layout = new THREE.Group()
   layout.position.set(room.width / 2, 0, study ? .062 : .12)
   layout.scale.setScalar(scale)
+  if (!study) layout.userData.soft = true
   group.add(layout)
   if (room.kind === 'lounge') {
-    furnishLounge(layout, wood)
+    furnishLounge(layout, wood, parts.fabric)
     return { scale, light: addAccents(layout) }
   }
 
@@ -177,6 +179,11 @@ export function furnish(group, room, wood) {
   }
 
   function box(mat, x, y, z, w, h, d, radius = 0, angles = []) {
+    if (mat.userData.part && mat.userData.part !== 'fabric') {
+      const g = shape('board/' + [w, h, d, radius].join('/'), () => board(w, h, d, radius))
+      place(mat, g, [x, y, z], rotation(...angles))
+      return
+    }
     if (!radius) {
       const g = shape('block', () => new THREE.BoxGeometry())
       place(mat, g, [x, y, z], rotation(...angles), new THREE.Vector3(w, h, d))
@@ -272,7 +279,7 @@ export function furnish(group, room, wood) {
     turn(x, z, yaw, () => {
       legs(0, 0, 0.162, 0.144, 0.414, 0.024)
       box(wood, 0, 0.418, 0, 0.465, 0.047, 0.43, 0.022)
-      box(mat, 0, 0.459, -0.01, 0.446, 0.065, 0.408, 0.03)
+      box(parts.fabric ?? mat, 0, 0.459, -0.01, 0.446, 0.065, 0.408, 0.03)
       for (const sign of [-1, 1]) {
         strut(wood, [sign * 0.177, 0.404, 0.142], [sign * 0.194, 0.797, 0.215], 0.017)
       }
@@ -309,9 +316,9 @@ export function furnish(group, room, wood) {
         [-0.36, s * 0.05, 0])
       box(fjord, s * 0.386, 0.696, 0.661, 0.598, 0.243, 0.226, 0.095,
         [-0.26, -s * 0.1, s * 0.027])
-      box(clay, s * 0.959, 0.469, 1.785, 0.052, 0.378, 0.497, 0.024)
+      box(parts.fabric ?? clay, s * 0.959, 0.469, 1.785, 0.052, 0.378, 0.497, 0.024)
     }
-    box(clay, 0, 0.641, 1.785, 1.957, 0.065, 0.498, 0.031)
+    box(parts.fabric ?? clay, 0, 0.641, 1.785, 1.957, 0.065, 0.498, 0.031)
     for (const s of [-1, 1]) {
       box(ochre, 0, 0.674, 1.785 + s * 0.176, 1.911, 0.003, 0.013)
     }
@@ -320,22 +327,21 @@ export function furnish(group, room, wood) {
   if (study) {
     const dark = finish(0x232323, .42, .21)
     const silver = finish(0xaba99e, .32, .55)
-    const linen = finish(0xd7c6ad, .94)
-    linen.map = linen.bumpMap = weave()
-    linen.bumpScale = .0007
+    const linen = parts.fabric ?? finish(0xd7c6ad, .94)
+    const thread = weave()
+    if (!parts.fabric) {
+      linen.map = linen.bumpMap = thread
+      linen.bumpScale = .0007
+    }
 
-    // 75 cm worktop and a matching set of three drawers.
-    box(wood, 0, .73, .363, 2.27, .04, .72, .006)
-    box(wood, -.32, .604, .047, 1.55, .22, .024, .004)
-    box(wood, -1.084, .36, .362, .048, .708, .652, .004)
+    const top = parts.desk ?? wood
+    box(top, 0, .73, .363, 2.27, .04, .72, .006)
+    box(parts.back ?? wood, -.32, .604, .047, 1.55, .22, .024, .004)
+    box(top, -1.084, .36, .362, .048, .708, .652, .004)
     box(dark, -1.084, .009, .362, .038, .018, .62)
     box(dark, .796, .043, .344, .56, .086, .54)
-    box(wood, .796, .397, .351, .61, .626, .61, .004)
-    box(dark, .796, .397, .661, .608, .622, .012)
-    for (const y of [.191, .397, .603]) {
-      box(wood, .796, y, .68, .606, .197, .027, .004)
-      box(brass, .796, y + .063, .703, .14, .009, .02, .003)
-    }
+    drawers(layout, parts.drawer ?? top, .796, .68, .61, .61, [.191, .397, .603], .197)
+    mount(layout)
 
     // A muted, grainy mountain landscape on a slim desktop display.
     const screen = new THREE.MeshBasicMaterial({ map: studyDisplay(), toneMapped: false })
@@ -388,7 +394,7 @@ export function furnish(group, room, wood) {
     folios(-.909, .75, .457)
     // Tapered branches, with paired leaves folded along their midribs.
     const stoneware = finish(0xb2a191, .78)
-    stoneware.bumpMap = linen.map
+    stoneware.bumpMap = thread
     stoneware.bumpScale = .0009
     const pot = new THREE.LatheGeometry([
       [0, 0], [.05, 0], [.058, .004], [.067, .016], [.077, .047],
@@ -450,7 +456,10 @@ export function furnish(group, room, wood) {
       place(linen, shell, [0, .692, .233], rotation(.133))
       place(finish(0xb49f82), piping, [0, .692, .233], rotation(.133))
     })
-    mount(layout)
+    const loose = new THREE.Group()
+    loose.userData.soft = true
+    layout.add(loose)
+    mount(loose)
 
     const detail = new THREE.Group()
     detail.visible = false
@@ -462,15 +471,23 @@ export function furnish(group, room, wood) {
         map: shelfLight(), transparent: true, depthWrite: false, toneMapped: false,
         blending: THREE.AdditiveBlending
       })
+      const upper = parts.upper ?? wood
+      if (parts.back) box(parts.back, 0, 1.543, .006, 2.27, 1.59, .012)
       for (const y of [1.597, 2.031]) {
-        box(wood, 0, y, .135, 2.27, .034, .27, .004)
-        box(glow, 0, y - .019, .192, 2.175, .005, .019)
+        // The upper shelf carries both tracks all the way to the outer leaf.
+        const depth = y < 2 ? .27 : .36
+        box(upper, 0, y, depth / 2, 2.27, .034, depth, .004)
+        box(glow, 0, y - .019, depth - .078, 2.175, .005, .019)
         const height = y < 2 ? .806 : .395
         const beam = new THREE.Mesh(new THREE.PlaneGeometry(2.27, height), wash)
-        beam.position.set(0, y - .017 - height / 2, .003)
+        beam.position.set(0, y - .017 - height / 2, .014)
         beam.userData.noCast = true
         detail.add(beam)
       }
+      for (const x of [-1.126, 1.126]) box(upper, x, 2.193, .154, .018, .29, .304)
+      box(upper, 0, 2.347, .18, 2.27, .018, .36)
+      slider(detail, upper, 0, 2.193, .333, 2.254, .28)
+      mount(detail)
       folios(.21, 1.614, .135)
       vessel(.831, 1.614, .145, .278, glaze)
       vessel(.638, 1.614, .135, .186, fjord)
@@ -500,10 +517,13 @@ export function furnish(group, room, wood) {
           cursor += w + .003
         }
       }
-      mount(detail)
-      return { scale, detail, light(day) {
-        wash.opacity = .425 - .275 * day
-        glow.color.setRGB(.89 + .11 * day, .59 + .21 * day, .305 + .235 * day)
+      const decor = new THREE.Group()
+      decor.userData.soft = true
+      detail.add(decor)
+      mount(decor)
+      return { scale, detail, light(day, lamps = true) {
+        wash.opacity = lamps ? .425 - .275 * day : 0
+        glow.color.setRGB(.89 + .11 * day, .59 + .21 * day, .305 + .235 * day).multiplyScalar(lamps ? 1 : .027)
       } }
     }
     return { scale, detail, light() {} }
@@ -512,7 +532,7 @@ export function furnish(group, room, wood) {
   if (room.kind === 'dining') {
     turn(0, 1.504, 0, () => {
       legs(0, 0, 0.82, 0.311, 0.731, 0.043, 0.048)
-      box(wood, 0, 0.736, 0, 1.971, 0.069, 0.964, 0.031)
+      box(parts.desk ?? wood, 0, 0.736, 0, 1.971, 0.069, 0.964, 0.031)
       for (const s of [-1, 1]) {
         box(wood, 0, 0.673, s * 0.323, 1.647, 0.095, 0.037, 0.01)
         for (const x of [-0.468, 0.468]) chair(x, s * 0.796, s > 0 ? 0 : pi, s > 0 ? fjord : sand)

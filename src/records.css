@@ -1,0 +1,102 @@
+.rc-records {
+  position:fixed; z-index:18; top:84px; bottom:76px; right:clamp(16px,3vw,60px);
+  display:flex; flex-direction:column; width:min(366px,43vw); overflow:hidden;
+  background:#fff; color:var(--text); box-shadow:0 4px 40px #1b28251c;
+  border:1px solid var(--rule); border-radius:15px; font-size:14px; text-align:left;
+  overflow-wrap:anywhere; line-height:1.55
+}
+.rc-records .rc-group { display:flex; gap:8px; align-items:center }
+.rc-records .rc-group>* { min-width:0 }
+.rc-records .rc-top { flex:none; justify-content:space-between; padding:12px 10px 10px 15px }
+.rc-records .rc-top .tabs { flex:1 }
+.rc-records .rc-top .tabs button { flex:1; padding-inline:8px; font-size:14px }
+.rc-records .rc-top .square { font-size:23px; color:var(--muted); line-height:1; font-weight:400 }
+.rc-records .rc-record-main {
+  flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain;
+  display:flex; flex-direction:column; gap:10px; padding:6px 16px 0; scrollbar-width:thin
+}
+.rc-records .rc-record-main>* { flex:none }
+.rc-records .rc-record-alert { color:#93412c; font-size:13px; margin:0 16px 6px; line-height:1.45 }
+.rc-records input:not([type=checkbox]),.rc-records textarea,.rc-records select {
+  background:white; font:inherit; font-size:14px; color:var(--text); line-height:1.4;
+  min-width:0; width:100%; min-height:37px; border:1px solid #ced6d1; border-radius:8px;
+  padding:8px; display:block; margin:0
+}
+.rc-records textarea { resize:vertical; min-height:70px }
+.rc-records input[type=checkbox] { width:18px; height:18px; accent-color:var(--green); margin:0 }
+.rc-records input[type=file] { overflow:hidden; text-overflow:ellipsis }
+.rc-records select { text-overflow:ellipsis }
+.rc-records input[type=search] { flex:1 }
+.rc-records input[type=search]+select { width:35% }
+.rc-records label { flex:1; display:grid; gap:4px; font-size:13px; color:var(--muted); min-width:0 }
+.rc-records button { padding:7px 11px; line-height:1.35 }
+.rc-records .rc-ink { color:white; background:var(--green); flex:none }
+.rc-records .rc-ink:hover { background:#224235 }
+.rc-records .rc-remove { color:#a9492d; margin-left:auto }
+.rc-records .rc-backup { margin-top:auto; border-top:1px solid var(--rule); padding:7px 0 10px; justify-content:space-between }
+.rc-records .rc-backup button { color:var(--muted); font-size:13px }
+.rc-records .rc-record-content { padding-block:3px 10px }
+.rc-records .rc-record-row {
+  width:100%; min-height:57px; white-space:normal; padding:10px 7px;
+  gap:10px; overflow-wrap:anywhere; text-align:left; font-size:14px; line-height:1.48
+}
+.rc-records .rc-record-row>span:first-child { flex:1; min-width:0 }
+.rc-records .rc-record-row>span+span { font-size:12px; font-weight:400; color:var(--muted); max-width:44%; text-align:right }
+.rc-records .rc-record-row:before { content:""; width:8px; height:8px; flex:none; border-radius:50%; background:#718074 }
+.rc-records .rc-record-row[data-kind=water]:before { background:#2684b5 }
+.rc-records .rc-record-row[data-kind=power]:before { background:#c15f35 }
+.rc-records .rc-record-row[data-kind=light]:before { background:#aa7513 }
+.rc-records .rc-record-row[data-kind=network]:before { background:#7255a8 }
+.rc-records .rc-record-row small { font-size:12px; font-weight:400 }
+.rc-records .rc-info { padding:11px 4px 13px; border-bottom:1px solid var(--rule); margin-bottom:6px }
+.rc-records .rc-info p { white-space:pre-line; margin:0 0 5px; font-variant-numeric:tabular-nums }
+.rc-records .rc-info details { border:0; padding:0; margin:8px 0 }
+.rc-records summary { font:inherit; font-size:13px; font-weight:540; cursor:pointer; color:var(--green); padding:5px 0 }
+.rc-records .rc-info button,.rc-records a { white-space:normal; color:var(--green); padding-inline:6px; text-align:left }
+.rc-records .rc-info button.rc-remove { color:#a9492d }
+.rc-records .rc-plan-link { display:block; margin:3px 0 10px; border-bottom:1px solid var(--rule) }
+.rc-records .rc-wrap { flex-wrap:wrap; gap:4px 12px; font-size:13px; margin:7px 0; font-variant-numeric:tabular-nums }
+.rc-records .rc-edit,.rc-records .rc-tiles { display:grid; gap:12px; grid-template-columns:minmax(0,1fr) }
+.rc-records .rc-extra { display:grid; gap:8px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.rc-records .rc-extra label:only-child { grid-column:1/-1 }
+.rc-records .rc-edit .rc-group:last-child { background:white; position:sticky; bottom:0; padding:8px 0 14px; justify-content:end }
+.rc-records .rc-edit .rc-ink { min-width:100px }
+.rc-records .rc-files { display:grid; gap:6px; margin-block:8px }
+.rc-records .rc-files>div { display:flex; align-items:center; gap:6px }
+.rc-records .rc-files button:has(img) { flex:none; padding:0; width:60px; height:50px }
+.rc-records .rc-files img { width:100%; height:100%; border-radius:7px; object-fit:cover }
+.rc-records .rc-files a { min-width:0; font-size:13px; overflow-wrap:anywhere; display:block }
+.rc-records canvas { width:100%; display:block; border-radius:8px; background:#f6f7f4; cursor:crosshair; touch-action:pan-y }
+.rc-records output { margin-left:auto; font-size:13px; color:var(--green); font-variant-numeric:tabular-nums }
+.rc-records .rc-tiles button:not(.rc-ink) { background:var(--fill); font-size:13px }
+.rc-records .rc-tiles .rc-ink { min-height:42px }
+.rc-records .rc-tiles .rc-group:has(output) { flex-wrap:wrap; gap:4px }
+.rc-records .rc-plan-picker .rc-group { margin-top:6px }
+.rc-records .rc-plan-picker label { display:flex; align-items:center; white-space:nowrap }
+.rc-records .rc-plan-picker output { display:block; margin-block:5px }
+@media(max-width:760px),(max-height:560px) {
+  .rc-records { inset:auto 9px 8px; width:auto; height:min(58dvh,570px); box-shadow:0 -4px 35px #112c1f26 }
+  .rc-records:has(.rc-edit) { height:min(87dvh,690px) }
+  .rc-records .rc-top { padding:8px 6px 5px 12px }
+  .rc-records .rc-top .tabs button { padding-inline:5px; font-size:13px }
+  .rc-records .rc-record-main { padding-inline:12px; gap:8px }
+  .rc-records .rc-record-main :is(input:not([type=checkbox]),textarea,select) { font-size:16px; padding-inline:6px }
+  .rc-records button { padding-inline:8px }
+  .rc-records canvas { max-width:350px; margin:auto }
+}
+@media(max-height:560px) and (min-width:640px) {
+  .rc-records,.rc-records:has(.rc-edit) { inset:8px 9px 8px auto; width:min(49vw,372px); height:auto }
+}
+/* Keep even the far side of an active route in frame. */
+@media(min-width:761px) and (min-height:561px) {
+  body:has(#records:not([hidden])) .work { margin-right:calc(min(366px,43vw) + 14px) }
+  .rc-records { z-index:3 }
+}
+@media(max-width:760px) and (min-height:561px),(max-width:639px) {
+  body:has(#records:not([hidden])) main { grid-template-rows:auto minmax(0,1fr) min(55dvh,550px) }
+  body:has(#records:not([hidden])) footer { visibility:hidden }
+  .rc-records { height:min(52dvh,535px) }
+}
+@media(max-height:560px) and (min-width:640px) {
+  body:has(#records:not([hidden])) .work { margin-right:min(49vw,372px) }
+}

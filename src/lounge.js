@@ -98,7 +98,7 @@ function piping(width, height, radius) {
   return new THREE.TubeGeometry(line, 144, .0035, 5, true)
 }
 
-export function furnishLounge(layout, wood) {
+export function furnishLounge(layout, wood, upholstery) {
   const fabric = microSurface()
   const mineral = microSurface(true)
   const fabricMat = color => new THREE.MeshStandardMaterial({
@@ -106,7 +106,8 @@ export function furnishLounge(layout, wood) {
   })
   const plain = (color, roughness = 0.67, metalness = 0) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness })
-  const linen = fabricMat(0xdacdbb)
+  const linen = upholstery ?? fabricMat(0xdacdbb)
+  if (upholstery) upholstery.vertexColors = true
   const taupe = fabricMat(0xb7a692)
   const coffee = fabricMat(0x705543)
   const charcoal = fabricMat(0x544d46)
