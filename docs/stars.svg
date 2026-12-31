@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="864" height="362" viewBox="0 0 864 362" role="img" aria-labelledby="summary series">
-<title id="summary">每日新增 Star，截至 2026-12-31，169 Stars，30 Forks</title>
-<desc id="series">2026-12-18 7，2026-12-19 5，2026-12-20 4，2026-12-21 3，2026-12-22 1，2026-12-23 2，2026-12-24 7，2026-12-25 3，2026-12-26 4，2026-12-27 5，2026-12-28 1，2026-12-29 4，2026-12-30 5，2026-12-31 0</desc>
-<metadata>{"day":"2026-12-31","stars":169,"forks":30,"values":[7,5,4,3,1,2,7,3,4,5,1,4,5,0],"mode":"stars"}</metadata>
+<title id="summary">每日新增 Star，截至 2027-01-01，170 Stars，31 Forks</title>
+<desc id="series">2026-12-19 5，2026-12-20 4，2026-12-21 3，2026-12-22 1，2026-12-23 2，2026-12-24 7，2026-12-25 3，2026-12-26 4，2026-12-27 5，2026-12-28 1，2026-12-29 4，2026-12-30 5，2026-12-31 1，2027-01-01 0</desc>
+<metadata>{"day":"2027-01-01","stars":170,"forks":31,"values":[5,4,3,1,2,7,3,4,5,1,4,5,1,0],"mode":"stars"}</metadata>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
 .paper{fill:#fcf8f2}.ink{fill:#332720}.muted{fill:#705d50}.rule{stroke:#e0d5c9}
@@ -12,49 +12,49 @@ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC",
 </style>
 <rect class="paper" width="864" height="362" rx="15"/>
 <path class="bar" d="M39 22l5 10 11 1.7-8 7.8 1.9 11-9.9-5.2-9.9 5.2 1.9-11-8-7.8L34 32Z"/>
-<text x="67" y="48" class="ink" text-anchor="start" font-size="29" font-weight="600">169 Stars</text>
-<text x="836" y="46" class="muted" text-anchor="end" font-size="23" font-weight="600">30 Forks</text>
+<text x="67" y="48" class="ink" text-anchor="start" font-size="29" font-weight="600">170 Stars</text>
+<text x="836" y="46" class="muted" text-anchor="end" font-size="23" font-weight="600">31 Forks</text>
 <path class="rule" d="M28 70H836"/>
 <text x="28" y="103" class="ink" text-anchor="start" font-size="20" font-weight="600">每日新增 Star</text>
-<text x="836" y="103" class="muted" text-anchor="end" font-size="18" font-weight="400">2026.12.31</text>
+<text x="836" y="103" class="muted" text-anchor="end" font-size="18" font-weight="400">2027.01.01</text>
 <path class="rule" d="M64 303H836"/>
 <text x="50" y="309" class="muted" text-anchor="end" font-size="16" font-weight="400">0</text>
 <path class="rule" d="M64 228H836" stroke-dasharray="4 5"/>
 <text x="50" y="234" class="muted" text-anchor="end" font-size="16" font-weight="400">4</text>
 <path class="rule" d="M64 153H836" stroke-dasharray="4 5"/>
 <text x="50" y="159" class="muted" text-anchor="end" font-size="16" font-weight="400">8</text>
-<path class="bar" d="M75 303V177.7q0 -6 6 -6h22q6 0 6 6V303Z"/>
-<text x="92" y="160.7" class="ink" text-anchor="middle" font-size="20" font-weight="600">7</text>
-<text x="92" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/18</text>
-<path class="bar" d="M130 303V215.2q0 -6 6 -6h22q6 0 6 6V303Z"/>
-<text x="147" y="198.2" class="ink" text-anchor="middle" font-size="20" font-weight="600">5</text>
-<path class="bar" d="M185 303V234q0 -6 6 -6h22q6 0 6 6V303Z"/>
-<text x="202" y="217" class="ink" text-anchor="middle" font-size="20" font-weight="600">4</text>
-<text x="202" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/20</text>
-<path class="bar" d="M240 303V252.7q0 -6 6 -6h22q6 0 6 6V303Z"/>
-<text x="257" y="235.7" class="ink" text-anchor="middle" font-size="20" font-weight="600">3</text>
-<path class="bar" d="M295 303V290.2q0 -6 6 -6h22q6 0 6 6V303Z"/>
-<text x="312" y="273.2" class="ink" text-anchor="middle" font-size="20" font-weight="600">1</text>
-<text x="312" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/22</text>
-<path class="bar" d="M350 303V271.5q0 -6 6 -6h22q6 0 6 6V303Z"/>
-<text x="367" y="254.5" class="ink" text-anchor="middle" font-size="20" font-weight="600">2</text>
-<path class="bar" d="M405 303V177.7q0 -6 6 -6h22q6 0 6 6V303Z"/>
-<text x="422" y="160.7" class="ink" text-anchor="middle" font-size="20" font-weight="600">7</text>
-<text x="422" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/24</text>
-<path class="bar" d="M461 303V252.7q0 -6 6 -6h22q6 0 6 6V303Z"/>
-<text x="478" y="235.7" class="ink" text-anchor="middle" font-size="20" font-weight="600">3</text>
-<path class="bar" d="M516 303V234q0 -6 6 -6h22q6 0 6 6V303Z"/>
-<text x="533" y="217" class="ink" text-anchor="middle" font-size="20" font-weight="600">4</text>
-<text x="533" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/26</text>
-<path class="bar" d="M571 303V215.2q0 -6 6 -6h22q6 0 6 6V303Z"/>
-<text x="588" y="198.2" class="ink" text-anchor="middle" font-size="20" font-weight="600">5</text>
-<path class="bar" d="M626 303V290.2q0 -6 6 -6h22q6 0 6 6V303Z"/>
-<text x="643" y="273.2" class="ink" text-anchor="middle" font-size="20" font-weight="600">1</text>
-<text x="643" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/28</text>
-<path class="bar" d="M681 303V234q0 -6 6 -6h22q6 0 6 6V303Z"/>
-<text x="698" y="217" class="ink" text-anchor="middle" font-size="20" font-weight="600">4</text>
-<path class="bar" d="M736 303V215.2q0 -6 6 -6h22q6 0 6 6V303Z"/>
-<text x="753" y="198.2" class="ink" text-anchor="middle" font-size="20" font-weight="600">5</text>
+<path class="bar" d="M75 303V215.2q0 -6 6 -6h22q6 0 6 6V303Z"/>
+<text x="92" y="198.2" class="ink" text-anchor="middle" font-size="20" font-weight="600">5</text>
+<text x="92" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/19</text>
+<path class="bar" d="M130 303V234q0 -6 6 -6h22q6 0 6 6V303Z"/>
+<text x="147" y="217" class="ink" text-anchor="middle" font-size="20" font-weight="600">4</text>
+<path class="bar" d="M185 303V252.7q0 -6 6 -6h22q6 0 6 6V303Z"/>
+<text x="202" y="235.7" class="ink" text-anchor="middle" font-size="20" font-weight="600">3</text>
+<text x="202" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/21</text>
+<path class="bar" d="M240 303V290.2q0 -6 6 -6h22q6 0 6 6V303Z"/>
+<text x="257" y="273.2" class="ink" text-anchor="middle" font-size="20" font-weight="600">1</text>
+<path class="bar" d="M295 303V271.5q0 -6 6 -6h22q6 0 6 6V303Z"/>
+<text x="312" y="254.5" class="ink" text-anchor="middle" font-size="20" font-weight="600">2</text>
+<text x="312" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/23</text>
+<path class="bar" d="M350 303V177.7q0 -6 6 -6h22q6 0 6 6V303Z"/>
+<text x="367" y="160.7" class="ink" text-anchor="middle" font-size="20" font-weight="600">7</text>
+<path class="bar" d="M405 303V252.7q0 -6 6 -6h22q6 0 6 6V303Z"/>
+<text x="422" y="235.7" class="ink" text-anchor="middle" font-size="20" font-weight="600">3</text>
+<text x="422" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/25</text>
+<path class="bar" d="M461 303V234q0 -6 6 -6h22q6 0 6 6V303Z"/>
+<text x="478" y="217" class="ink" text-anchor="middle" font-size="20" font-weight="600">4</text>
+<path class="bar" d="M516 303V215.2q0 -6 6 -6h22q6 0 6 6V303Z"/>
+<text x="533" y="198.2" class="ink" text-anchor="middle" font-size="20" font-weight="600">5</text>
+<text x="533" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/27</text>
+<path class="bar" d="M571 303V290.2q0 -6 6 -6h22q6 0 6 6V303Z"/>
+<text x="588" y="273.2" class="ink" text-anchor="middle" font-size="20" font-weight="600">1</text>
+<path class="bar" d="M626 303V234q0 -6 6 -6h22q6 0 6 6V303Z"/>
+<text x="643" y="217" class="ink" text-anchor="middle" font-size="20" font-weight="600">4</text>
+<text x="643" y="336" class="muted" text-anchor="middle" font-size="17" font-weight="400">12/29</text>
+<path class="bar" d="M681 303V215.2q0 -6 6 -6h22q6 0 6 6V303Z"/>
+<text x="698" y="198.2" class="ink" text-anchor="middle" font-size="20" font-weight="600">5</text>
+<path class="bar" d="M736 303V290.2q0 -6 6 -6h22q6 0 6 6V303Z"/>
+<text x="753" y="273.2" class="ink" text-anchor="middle" font-size="20" font-weight="600">1</text>
 <text x="808" y="292" class="ink" text-anchor="middle" font-size="20" font-weight="600">0</text>
-<text x="808" y="336" class="accent" text-anchor="middle" font-size="17" font-weight="600">12/31</text>
+<text x="808" y="336" class="accent" text-anchor="middle" font-size="17" font-weight="600">01/01</text>
 </svg>
